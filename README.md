@@ -63,6 +63,3 @@ To connect our Python + SQL backend, only `js/api.js` needs to change. Every fun
 - Attaching real videos to lessons
 - Connecting to the backend and database
 
----
-
-*Built with help from Claude (an AI coding assistant), based on our Senior Project I plan.*
