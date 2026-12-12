@@ -1,7 +1,7 @@
 /* =========================================================
    OOP Learning — shared styles
-   Palette follows the team's Figma: near-black navy surfaces,
-   purple accent, light grey text.
+   Palette: warm white background, forest green for actions,
+   pink for highlights and "recommended" items.
    ========================================================= */
 
 :root {
@@ -414,6 +414,8 @@ td .actions { display: flex; gap: 6px; justify-content: flex-end; }
 .video-tile { display: block; color: var(--text); }
 .video-tile .video-card { aspect-ratio: 16 / 10; }
 .video-tile .cap { font-size: .85rem; margin-top: 8px; color: var(--muted); }
+.video-embed { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); }
+.video-link { font-size: .85rem; margin-top: 6px; }
 .lesson-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
 
 /* ---------- Prerequisite map ---------- */

@@ -7,6 +7,10 @@
    ========================================================= */
 
 window.SEED = {
+  // Add 1 to this number whenever you change topics, outcomes or questions below.
+  // Browsers that already have the site open will then load the new content.
+  contentVersion: 1,
+
   settings: {
     masteryThreshold: 80,        // % needed to master a topic (plan §3.4)
     defaultPathMode: "adaptive", // "adaptive" | "traditional" (plan §5.3)

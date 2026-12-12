@@ -17,11 +17,25 @@ window.Api = (function () {
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
+  /** If data.js has a newer contentVersion than this browser's copy,
+      load the new topics and questions. Students and settings are kept. */
+  function refreshContent(db) {
+    if (db.contentVersion === window.SEED.contentVersion) return db;
+    const s = clone(window.SEED);
+    db.topics = s.topics;
+    db.prerequisites = s.prerequisites;
+    db.outcomes = s.outcomes;
+    db.questions = s.questions;
+    db.contentVersion = s.contentVersion;
+    writeDb(db);
+    return db;
+  }
+
   function readDb() {
     let raw = null;
     try { raw = localStorage.getItem(DB_KEY); } catch (e) { /* blocked */ }
     if (raw) {
-      try { return JSON.parse(raw); } catch (e) { /* corrupt, reseed */ }
+      try { return refreshContent(JSON.parse(raw)); } catch (e) { /* corrupt, reseed */ }
     }
     if (memoryDb) return memoryDb;
     const db = seedDb();
@@ -258,6 +272,9 @@ window.Api = (function () {
   function submitAssessment(kind, answers) {
     const db = readDb();
     const user = requireUser(db);
+    if (kind === "post" && !Adaptive.readyForPost(course(db), user)) {
+      return fail("Finish every topic before taking the final assessment.");
+    }
     const questions = db.questions.filter((q) => q.diagnostic);
     const g = grade(questions, answers);
     const byTopic = {};
@@ -462,7 +479,7 @@ window.Api = (function () {
   function seedDb() {
     const s = clone(window.SEED);
     const db = {
-      version: 1, settings: s.settings, topics: s.topics, prerequisites: s.prerequisites,
+      version: 1, contentVersion: s.contentVersion, settings: s.settings, topics: s.topics, prerequisites: s.prerequisites,
       outcomes: s.outcomes, questions: s.questions, users: {},
     };
     const day = 86400000;

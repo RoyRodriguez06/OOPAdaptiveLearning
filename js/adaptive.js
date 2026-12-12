@@ -72,6 +72,21 @@ window.Adaptive = (function () {
     return weakest;
   }
 
+  /** Can the student take the final assessment yet?
+      Adaptive path: every topic must be mastered.
+      Traditional path: every topic must be attempted. */
+  function readyForPost(course, user) {
+    if (!user.diagnostic) return false;
+    for (const topic of course.topics) {
+      if (user.pathMode === "traditional") {
+        if (!hasAttempted(user, topic.id)) return false;
+      } else {
+        if (!isMastered(user, topic.id)) return false;
+      }
+    }
+    return true;
+  }
+
   /** Overall percent of topics mastered. */
   function masteryPct(course, user) {
     if (!course.topics.length) return 0;
@@ -165,6 +180,6 @@ window.Adaptive = (function () {
 
   return {
     sortedTopics, topicById, prereqsOf, stateOf, isMastered, hasAttempted, bestPct,
-    status, isUnlocked, recommend, masteryPct, wouldCreateCycle,
+    status, isUnlocked, recommend, masteryPct, readyForPost, wouldCreateCycle,
   };
 })();
