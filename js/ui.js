@@ -126,7 +126,7 @@ window.UI = (function () {
     app.innerHTML = `
       <header class="topbar">
         ${showSidebar ? '<button class="sidebar-toggle" aria-label="Toggle menu" aria-expanded="false">☰</button>' : ""}
-        <a class="brand" href="${isAdmin ? "admin.html" : "dashboard.html"}">OOP Learning</a>
+        <a class="brand" href="${isAdmin ? "admin.html" : "dashboard.html"}">OOP Adaptive Learning</a>
         <div class="context">${esc(opts.context || "")}</div>
         <span class="spacer-sm"></span>
         ${isAdmin ? "" : `<nav class="topnav" aria-label="Main">${nav.map((n) =>
@@ -144,7 +144,7 @@ window.UI = (function () {
         ${showSidebar ? `<aside class="sidebar" aria-label="${isAdmin ? "Instructor menu" : "Course subjects"}">${isAdmin ? adminSidebar(opts.active) : studentSidebar(course, user, opts.activeTopic)}</aside>` : ""}
         <main class="main ${opts.narrow ? "narrow" : ""}" id="main"></main>
       </div>
-      <footer class="footer">Curriculum adapted from course materials and textbooks · Senior Project, NYIT · Prototype</footer>`;
+      <footer class="footer">CSCI 456 Senior Project · NYIT · 2026</footer>`;
 
     wireShell();
     return { user, course, main: $("#main") };
