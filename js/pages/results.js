@@ -1,4 +1,4 @@
-/* Quiz Results & Feedback Page. Also shows placement / final assessment results (?kind=). */
+// Quiz Results & Feedback Page. Also shows placement / final assessment results (?kind=).
 (async function () {
   const { esc } = UI;
   const kind = UI.param("kind"); // null → last topic quiz

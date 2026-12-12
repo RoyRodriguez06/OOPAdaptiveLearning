@@ -1,4 +1,4 @@
-/* Learning Path Dashboard: progress, next recommended step, recent topics, videos. */
+// Learning Path Dashboard: progress, next recommended step, recent topics, videos.
 (async function () {
   const { esc } = UI;
   const { user, course, main } = await UI.mountShell({ role: "student", active: "dashboard" });

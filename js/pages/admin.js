@@ -1,4 +1,4 @@
-/* Admin Dashboard: overview, settings, adaptive vs. traditional comparison. */
+// Admin Dashboard: overview, settings, adaptive vs. traditional comparison.
 (async function () {
   const { $, esc } = UI;
   const { course, main } = await UI.mountShell({ role: "admin", active: "admin", context: "Instructor" });
@@ -75,7 +75,7 @@
           <div class="field">
             <label for="threshold">Mastery threshold (%)</label>
             <input id="threshold" type="number" min="1" max="100" value="${course.settings.masteryThreshold}">
-            <div class="hint">Quiz score needed to mark a topic as mastered. The plan starts at 80%.</div>
+            <div class="hint">Quiz score needed to mark a topic as mastered. Default is 80%.</div>
           </div>
           <div class="field">
             <label for="mode">Path for new students</label>

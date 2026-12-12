@@ -1,4 +1,4 @@
-/* Topic Quiz Page. Time on page is recorded for the evaluation (plan §5.2). */
+// Quiz page. We also save how long they spent, for our evaluation.
 (async function () {
   const { $, esc } = UI;
   const topicId = UI.param("topic");

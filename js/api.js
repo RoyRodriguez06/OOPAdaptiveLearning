@@ -1,24 +1,20 @@
-/* =========================================================
-   API layer.
-   Every page talks to data ONLY through these functions.
-   Right now they read/write localStorage so the frontend works
-   on its own. When the Python backend is ready, replace each
-   function body with a fetch() call. The suggested endpoint
-   is written above each function, and page code won't need
-   to change because every function already returns a Promise.
-   ========================================================= */
+// api.js - all the pages get and save data through these functions.
+// For now everything is saved in localStorage so the site works without a server.
+// When our Python backend is done, we just change each function to use fetch().
+// I wrote the backend URL above each function. The pages won't need changes
+// because every function already returns a Promise.
 
 window.Api = (function () {
   const DB_KEY = "oopl.db.v1";
   const SESSION_KEY = "oopl.session";
   let memoryDb = null; // fallback if localStorage is blocked
 
-  // ---------- storage helpers ----------
+  // storage helpers
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
-  /** If data.js has a newer contentVersion than this browser's copy,
-      load the new topics and questions. Students and settings are kept. */
+  // If data.js has a newer contentVersion than what's saved in the browser,
+  // load the new topics and questions but keep the students and settings.
   function refreshContent(db) {
     if (db.contentVersion === window.SEED.contentVersion) return db;
     const s = clone(window.SEED);
@@ -92,7 +88,7 @@ window.Api = (function () {
     return u;
   }
 
-  // ---------- grading ----------
+  // grading
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -103,7 +99,7 @@ window.Api = (function () {
     return a;
   }
 
-  /** Strip answers before a question goes to the page. */
+  // Remove the answers before sending a question to the page
   function publicQuestion(q) {
     const out = { id: q.id, topicId: q.topicId, type: q.type, prompt: q.prompt, code: q.code || "" };
     if (q.type === "order") {
@@ -152,18 +148,16 @@ window.Api = (function () {
     return { review, correct, total, pct: total ? Math.round((correct / total) * 100) : 0 };
   }
 
-  // =========================================================
-  // Auth
-  // =========================================================
+  // ----- Auth -----
 
-  /** POST /api/auth/login  { username, password } → user */
+  // POST /api/auth/login  { username, password } → user
   function login(username, password) {
     const name = String(username || "").trim().toLowerCase();
     if (!name) return fail("Enter your username.");
     if (!password) return fail("Enter your password.");
     const db = readDb();
     if (!db.users[name]) {
-      // Prototype: unknown usernames sign up automatically. "admin" gets the instructor role.
+      // For now a new username just makes a new account. "admin" gets the instructor role.
       const role = name === "admin" || name === "instructor" ? "admin" : "student";
       db.users[name] = newUser(name, String(username).trim(), role, db.settings.defaultPathMode);
       writeDb(db);
@@ -172,34 +166,32 @@ window.Api = (function () {
     return ok(db.users[name]);
   }
 
-  /** GET /api/auth/google → redirect flow; mocked here */
+  // GET /api/auth/google - fake for now, real Google login comes later
   function loginWithGoogle() {
     return login("google.student", "oauth");
   }
 
-  /** POST /api/auth/logout */
+  // POST /api/auth/logout
   function logout() {
     setSession(null);
     return ok(true);
   }
 
-  /** GET /api/me */
+  // GET /api/me
   function me() {
     const db = readDb();
     return ok(currentUserRecord(db));
   }
 
-  // =========================================================
-  // Student
-  // =========================================================
+  // ----- Student -----
 
-  /** GET /api/course → topics, prerequisites, outcomes, settings */
+  // GET /api/course → topics, prerequisites, outcomes, settings
   function getCourse() {
     const db = readDb();
     return ok(Object.assign(course(db), { settings: db.settings }));
   }
 
-  /** GET /api/topics/:id/lesson */
+  // GET /api/topics/:id/lesson
   function getLesson(topicId) {
     const db = readDb();
     const topic = db.topics.find((t) => t.id === topicId);
@@ -212,7 +204,7 @@ window.Api = (function () {
     });
   }
 
-  /** POST /api/topics/:id/start — records when the student first opened a topic */
+  // POST /api/topics/:id/start - saves when the student first opened a topic
   function startTopic(topicId) {
     const db = readDb();
     const user = requireUser(db);
@@ -227,7 +219,7 @@ window.Api = (function () {
     return ok(true);
   }
 
-  /** GET /api/topics/:id/quiz → questions without answers */
+  // GET /api/topics/:id/quiz → questions without answers
   function getQuiz(topicId) {
     const db = readDb();
     const topic = db.topics.find((t) => t.id === topicId);
@@ -236,7 +228,7 @@ window.Api = (function () {
     return ok({ topic, questions, threshold: db.settings.masteryThreshold });
   }
 
-  /** POST /api/topics/:id/quiz  { answers, seconds } → result + next recommendation */
+  // POST /api/topics/:id/quiz  { answers, seconds } → result + next recommendation
   function submitQuiz(topicId, answers, seconds) {
     const db = readDb();
     const user = requireUser(db);
@@ -257,7 +249,7 @@ window.Api = (function () {
     return ok(user.lastResult);
   }
 
-  /** GET /api/assessment/:kind  (kind = diagnostic | post) */
+  // GET /api/assessment/:kind  (kind = diagnostic | post)
   function getAssessment() {
     const db = readDb();
     const topics = Adaptive.sortedTopics(course(db));
@@ -268,7 +260,7 @@ window.Api = (function () {
     return ok({ sections });
   }
 
-  /** POST /api/assessment/:kind  { answers } */
+  // POST /api/assessment/:kind  { answers }
   function submitAssessment(kind, answers) {
     const db = readDb();
     const user = requireUser(db);
@@ -285,8 +277,7 @@ window.Api = (function () {
     });
     const testedOut = [];
     if (kind === "diagnostic" && user.pathMode !== "traditional") {
-      // Adaptive group: topics answered fully correctly are skipped (wireframe note:
-      // "topics fully understood will not be included in the course list").
+      // Adaptive group: if they got every question on a topic right, we skip that topic.
       Object.keys(byTopic).forEach((topicId) => {
         const b = byTopic[topicId];
         if (b.total > 0 && b.correct === b.total) {
@@ -304,16 +295,14 @@ window.Api = (function () {
     return ok(record);
   }
 
-  /** GET /api/recommendation */
+  // GET /api/recommendation
   function getRecommendation() {
     const db = readDb();
     const user = requireUser(db);
     return ok(Adaptive.recommend(course(db), user, db.settings));
   }
 
-  // =========================================================
-  // Admin / instructor
-  // =========================================================
+  // ----- Admin / instructor -----
 
   function requireAdmin(db) {
     const u = requireUser(db);
@@ -331,7 +320,7 @@ window.Api = (function () {
     return prefix + i;
   }
 
-  /** PUT /api/admin/settings */
+  // PUT /api/admin/settings
   function saveSettings(settings) {
     const db = readDb(); requireAdmin(db);
     const t = Number(settings.masteryThreshold);
@@ -342,7 +331,7 @@ window.Api = (function () {
     return ok(db.settings);
   }
 
-  /** POST /api/admin/topics  or  PUT /api/admin/topics/:id */
+  // POST /api/admin/topics  or  PUT /api/admin/topics/:id
   function saveTopic(topic) {
     const db = readDb(); requireAdmin(db);
     const title = String(topic.title || "").trim();
@@ -361,7 +350,7 @@ window.Api = (function () {
     return ok(db.topics);
   }
 
-  /** DELETE /api/admin/topics/:id */
+  // DELETE /api/admin/topics/:id
   function deleteTopic(id) {
     const db = readDb(); requireAdmin(db);
     db.topics = db.topics.filter((t) => t.id !== id);
@@ -372,7 +361,7 @@ window.Api = (function () {
     return ok(true);
   }
 
-  /** PUT /api/admin/topics/:id/prerequisites  { requires: [] } */
+  // PUT /api/admin/topics/:id/prerequisites  { requires: [] }
   function setPrerequisites(topicId, requiresIds) {
     const db = readDb(); requireAdmin(db);
     const ids = requiresIds.filter((r) => r !== topicId);
@@ -385,7 +374,7 @@ window.Api = (function () {
     return ok(db.prerequisites);
   }
 
-  /** POST/PUT /api/admin/outcomes */
+  // POST/PUT /api/admin/outcomes
   function saveOutcome(outcome) {
     const db = readDb(); requireAdmin(db);
     const text = String(outcome.text || "").trim();
@@ -401,7 +390,7 @@ window.Api = (function () {
     return ok(db.outcomes);
   }
 
-  /** DELETE /api/admin/outcomes/:id */
+  // DELETE /api/admin/outcomes/:id
   function deleteOutcome(id) {
     const db = readDb(); requireAdmin(db);
     db.outcomes = db.outcomes.filter((o) => o.id !== id);
@@ -409,13 +398,13 @@ window.Api = (function () {
     return ok(true);
   }
 
-  /** GET /api/admin/questions — full questions including answers */
+  // GET /api/admin/questions — full questions including answers
   function listQuestions() {
     const db = readDb(); requireAdmin(db);
     return ok(db.questions);
   }
 
-  /** POST/PUT /api/admin/questions */
+  // POST/PUT /api/admin/questions
   function saveQuestion(q) {
     const db = readDb(); requireAdmin(db);
     if (!String(q.prompt || "").trim()) return fail("Question text is required.");
@@ -441,7 +430,7 @@ window.Api = (function () {
     return ok(db.questions);
   }
 
-  /** DELETE /api/admin/questions/:id */
+  // DELETE /api/admin/questions/:id
   function deleteQuestion(id) {
     const db = readDb(); requireAdmin(db);
     db.questions = db.questions.filter((q) => q.id !== id);
@@ -449,13 +438,13 @@ window.Api = (function () {
     return ok(true);
   }
 
-  /** GET /api/admin/students */
+  // GET /api/admin/students
   function listStudents() {
     const db = readDb(); requireAdmin(db);
     return ok(Object.values(db.users).filter((u) => u.role === "student"));
   }
 
-  /** PUT /api/admin/students/:username  { pathMode } */
+  // PUT /api/admin/students/:username  { pathMode }
   function setPathMode(username, pathMode) {
     const db = readDb(); requireAdmin(db);
     if (!db.users[username]) return fail("Student not found.");
@@ -464,17 +453,15 @@ window.Api = (function () {
     return ok(db.users[username]);
   }
 
-  /** Prototype only: wipe localStorage back to the seed data. */
+  // Only for testing: clears everything and goes back to the starting data
   function resetDemo() {
     try { localStorage.removeItem(DB_KEY); localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
     memoryDb = null;
     return ok(true);
   }
 
-  // =========================================================
-  // Seed data, including sample students so the instructor
-  // pages have something to show on first load.
-  // =========================================================
+  // ----- Starting data -----
+  // Includes a few sample students so the instructor pages aren't empty the first time.
 
   function seedDb() {
     const s = clone(window.SEED);

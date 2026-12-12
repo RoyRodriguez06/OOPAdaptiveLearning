@@ -1,4 +1,4 @@
-/* Progress Tracking Page. */
+// Progress Tracking Page.
 (async function () {
   const { esc } = UI;
   const { user, course, main } = await UI.mountShell({ role: "student", active: "progress" });

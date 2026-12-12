@@ -1,10 +1,6 @@
-/* =========================================================
-   Seed content for the prototype.
-   Each array mirrors a planned SQL table (see README.md):
-     topics, prerequisites, outcomes, questions, lessons
-   The admin pages edit a copy of this in localStorage, so
-   this file is only the starting point.
-   ========================================================= */
+// data.js - the course content we start with.
+// Each list matches a table we're planning in SQL: topics, prerequisites, outcomes, questions, lessons.
+// The admin pages edit a copy saved in localStorage, so this file is just the starting point.
 
 window.SEED = {
   // Add 1 to this number whenever you change topics, outcomes or questions below.
@@ -12,8 +8,8 @@ window.SEED = {
   contentVersion: 1,
 
   settings: {
-    masteryThreshold: 80,        // % needed to master a topic (plan §3.4)
-    defaultPathMode: "adaptive", // "adaptive" | "traditional" (plan §5.3)
+    masteryThreshold: 80,        // % needed to pass a topic
+    defaultPathMode: "adaptive", // "adaptive" or "traditional"
   },
 
   topics: [
@@ -37,7 +33,7 @@ window.SEED = {
       summary: "Storing groups of objects with List, Set and Map." },
   ],
 
-  // topicId requires requiresId (plan §3.5 "Example Prerequisite Relationships")
+  // topicId needs requiresId finished first
   prerequisites: [
     { topicId: "constructors",  requiresId: "classes-objects" },
     { topicId: "encapsulation", requiresId: "classes-objects" },
@@ -288,8 +284,8 @@ window.SEED = {
       answer: 0, explanation: "Generic types must be objects; Java autoboxes int to Integer." },
   ],
 
-  /* Lessons: short modules shown before each quiz (plan §3.2).
-     Blocks: { h: heading } { p: paragraph } { list: [] } { code: "", label: "" } { tip: "" } */
+  // Lessons: the short reading shown before each quiz.
+  // Block types: { h: heading } { p: paragraph } { list: [] } { code: "", label: "" } { tip: "" }
   lessons: {
     "classes-objects": [
       { p: "A <strong>class</strong> is a blueprint. It describes what data something has (fields) and what it can do (methods). An <strong>object</strong> is one actual thing built from that blueprint." },

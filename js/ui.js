@@ -1,10 +1,8 @@
-/* =========================================================
-   Shared UI helpers: page shell (top bar + sidebar), small
-   DOM utilities, code highlighting, question rendering.
-   ========================================================= */
+// ui.js - stuff every page uses: the top bar and sidebar, small helpers,
+// Java code coloring, and showing questions.
 
 window.UI = (function () {
-  // ---------- tiny helpers ----------
+  // tiny helpers
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -64,13 +62,13 @@ window.UI = (function () {
     return `<div class="progress ${cls || ""}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>`;
   }
 
-  // ---------- Java syntax highlighting (small, good enough for lessons) ----------
+  // Java syntax highlighting (simple, but fine for the lessons)
 
   const KEYWORDS = /\b(public|private|protected|class|interface|extends|implements|abstract|static|final|void|new|return|this|super|if|else|for|while|try|catch|finally|throw|throws|import|package)\b/g;
   const TYPES = /\b(int|double|boolean|char|long|float|String|List|ArrayList|Set|HashSet|Map|HashMap|Integer|Object|System|Math)\b/g;
 
   function highlight(code) {
-    // Tokenize strings and comments first so keywords inside them aren't coloured.
+    // Find strings and comments first so keywords inside them don't get colored.
     const parts = [];
     const re = /("(?:[^"\\]|\\.)*")|(\/\/[^\n]*)/g;
     let last = 0;
@@ -95,7 +93,7 @@ window.UI = (function () {
     return `<div class="code"><div class="code-bar"><span>${esc(label || "code snippet")}</span></div><pre><code>${highlight(code)}</code></pre></div>`;
   }
 
-  // ---------- page shell ----------
+  // page shell
 
   const STUDENT_NAV = [
     { href: "dashboard.html", label: "Dashboard", key: "dashboard" },
@@ -110,11 +108,9 @@ window.UI = (function () {
     { href: "admin-students.html", label: "Student Progress", key: "students" },
   ];
 
-  /**
-   * Checks the session, then draws the top bar + sidebar.
-   * Resolves to { user, course, main } or redirects.
-   * opts: { role: "student"|"admin", active, context, sidebar: true|false, activeTopic }
-   */
+  // Checks that someone is logged in, then draws the top bar and sidebar.
+  // Gives back { user, course, main }, or sends them to the login page.
+  // opts: { role: "student" or "admin", active, context, sidebar: true/false, activeTopic }
   async function mountShell(opts) {
     const user = await Api.me();
     if (!user) { location.href = "index.html"; return new Promise(() => {}); }
@@ -208,7 +204,7 @@ window.UI = (function () {
     }
   }
 
-  // ---------- questions (shared by diagnostic + quiz) ----------
+  // questions (shared by diagnostic + quiz)
 
   function renderQuestion(q, number) {
     const head = `<div class="qnum">Question ${number}${q.type === "order" ? ' <span class="badge accent">Drag to order</span>' : ""}</div>
@@ -234,7 +230,7 @@ window.UI = (function () {
       <div class="options">${opts}</div></fieldset>`;
   }
 
-  /** Enables drag-and-drop + up/down buttons on every order question inside root. */
+  // Turns on drag and drop and the up/down buttons for the "put in order" questions
   function wireOrderQuestions(root, onChange) {
     $$(".order-list", root).forEach((list) => {
       let dragged = null;
@@ -271,7 +267,7 @@ window.UI = (function () {
     });
   }
 
-  /** Reads answers from rendered questions: { questionId: index | [order] } */
+  // Reads the student's answers from the page: { questionId: index or [order] }
   function collectAnswers(root) {
     const answers = {};
     $$(".question", root).forEach((fs) => {
@@ -286,7 +282,7 @@ window.UI = (function () {
     return answers;
   }
 
-  /** Counts answered questions (order questions count once the student has moved a line). */
+  // Counts answered questions (an order question counts once they move a line)
   function countAnswered(root) {
     return $$(".question", root).filter((fs) =>
       fs.dataset.type === "order" ? $(".order-list", fs).dataset.touched === "1" : !!$("input:checked", fs)).length;
@@ -305,7 +301,7 @@ window.UI = (function () {
     </div>`;
   }
 
-  // ---------- score ring ----------
+  // score ring
 
   function scoreRing(pct, passed) {
     const r = 54, c = 2 * Math.PI * r;
@@ -316,7 +312,7 @@ window.UI = (function () {
       <text x="64" y="64">${pct}%</text></svg>`;
   }
 
-  // ---------- prerequisite map (layered DAG drawn as SVG) ----------
+  // prerequisite map (drawn as an SVG)
 
   function prereqMap(course, user, highlightId) {
     const topics = Adaptive.sortedTopics(course);
@@ -366,7 +362,7 @@ window.UI = (function () {
       ${edges}${nodes}</svg></div>`;
   }
 
-  // ---------- recommendation card (dashboard + results) ----------
+  // recommendation card (dashboard + results)
 
   const REC_TITLE = {
     diagnostic: "Start with the placement exam",

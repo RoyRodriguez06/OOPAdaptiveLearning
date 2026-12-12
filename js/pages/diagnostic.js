@@ -1,5 +1,5 @@
-/* Placement exam (diagnostic) and final assessment (?kind=post).
-   Same question set both times, so scores can be compared (plan §5.2). */
+// Placement test and final test (?kind=post).
+// Both use the same questions so we can compare the before and after scores.
 (async function () {
   const { $, $$, esc } = UI;
   const kind = UI.param("kind") === "post" ? "post" : "diagnostic";

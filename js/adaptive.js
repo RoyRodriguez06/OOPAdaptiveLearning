@@ -1,9 +1,6 @@
-/* =========================================================
-   Rule-based adaptive logic (plan §2.2, §3.4).
-   Pure functions: they read a course + a user record and
-   return answers. No storage, no DOM. This makes the rules
-   easy to move to the Python backend later.
-   ========================================================= */
+// adaptive.js - the rules that decide what a student should do next.
+// These functions only look at the course and the student's data and give back an answer.
+// They don't save anything or touch the page, so we can copy the same rules into the Python backend later.
 
 window.Adaptive = (function () {
   function sortedTopics(course) {
@@ -38,7 +35,7 @@ window.Adaptive = (function () {
     return Math.max(...s.attempts.map((a) => a.pct));
   }
 
-  /** "mastered" | "in_progress" | "not_started" */
+  // Gives back "mastered", "in_progress" or "not_started" for a topic
   function status(user, topicId) {
     const s = stateOf(user, topicId);
     if (!s) return "not_started";
@@ -47,7 +44,7 @@ window.Adaptive = (function () {
     return "not_started";
   }
 
-  /** Can the student open this topic yet? */
+  // Can the student open this topic yet?
   function isUnlocked(course, user, topicId) {
     if (user.pathMode === "traditional") {
       // Fixed path: a topic opens once every earlier topic has been attempted.
@@ -58,7 +55,7 @@ window.Adaptive = (function () {
     return prereqsOf(course, topicId).every((id) => isMastered(user, id));
   }
 
-  /** Prerequisite with the lowest best quiz score (tested out = 100). */
+  // Finds the prerequisite the student is weakest in (if they tested out of it, it counts as 100)
   function weakestPrereq(course, user, topicId) {
     const ids = prereqsOf(course, topicId);
     if (!ids.length) return null;
@@ -72,9 +69,9 @@ window.Adaptive = (function () {
     return weakest;
   }
 
-  /** Can the student take the final assessment yet?
-      Adaptive path: every topic must be mastered.
-      Traditional path: every topic must be attempted. */
+  // Checks if the student can take the final test yet.
+  // Adaptive path: they need to pass every topic.
+  // Normal path: they just need to try every topic once.
   function readyForPost(course, user) {
     if (!user.diagnostic) return false;
     for (const topic of course.topics) {
@@ -87,18 +84,16 @@ window.Adaptive = (function () {
     return true;
   }
 
-  /** Overall percent of topics mastered. */
+  // Overall percent of topics mastered.
   function masteryPct(course, user) {
     if (!course.topics.length) return 0;
     const n = course.topics.filter((t) => isMastered(user, t.id)).length;
     return Math.round((n / course.topics.length) * 100);
   }
 
-  /**
-   * The core rule set. Returns one recommendation:
-   *   { type: "diagnostic" | "learn" | "review" | "prerequisite" | "post" | "complete",
-   *     topicId?, fromTopicId?, reason }
-   */
+  // Main function: figures out the next step for the student.
+  // It returns an object like { type, topicId, fromTopicId, reason }
+  // where type is one of: diagnostic, learn, review, prerequisite, post, complete
   function recommend(course, user, settings) {
     const threshold = settings.masteryThreshold;
     const title = (id) => (topicById(course, id) || { title: id }).title;
@@ -110,7 +105,7 @@ window.Adaptive = (function () {
     const topics = sortedTopics(course);
     const allMastered = topics.length > 0 && topics.every((t) => isMastered(user, t.id));
 
-    // Traditional (control group): same order for everyone, move on after any attempt.
+    // Normal path (control group): same order for everyone, move on after any attempt.
     if (user.pathMode === "traditional") {
       const next = topics.find((t) => !hasAttempted(user, t.id));
       if (next) return { type: "learn", topicId: next.id, reason: "Next topic in the course sequence." };
@@ -160,12 +155,12 @@ window.Adaptive = (function () {
         : { type: "post", reason: "You've mastered every topic. Take the final assessment to see how far you've come." };
     }
 
-    // Fallback (e.g. an instructor created a prerequisite loop): first unmastered topic.
+    // Fallback (for example if the instructor made a prerequisite loop by mistake): first unmastered topic.
     const fallback = topics.find((t) => !isMastered(user, t.id));
     return { type: "learn", topicId: fallback.id, reason: "Continue with the next topic." };
   }
 
-  /** True if adding these prerequisites to topicId would create a loop. */
+  // True if adding these prerequisites to topicId would create a loop.
   function wouldCreateCycle(course, topicId, requiresIds) {
     const edges = course.prerequisites.filter((p) => p.topicId !== topicId)
       .concat(requiresIds.map((r) => ({ topicId, requiresId: r })));

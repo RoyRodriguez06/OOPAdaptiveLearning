@@ -1,4 +1,4 @@
-/* Manage Topics Page. */
+// Manage Topics Page.
 (async function () {
   const { $, esc } = UI;
   const { main } = await UI.mountShell({ role: "admin", active: "topics", context: "Instructor" });

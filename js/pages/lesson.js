@@ -1,4 +1,4 @@
-/* Topic Lesson Page: short learning module shown before the quiz. */
+// Topic Lesson Page: short learning module shown before the quiz.
 (async function () {
   const { esc } = UI;
   const topicId = UI.param("topic");
