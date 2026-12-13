@@ -1,97 +1,72 @@
-// Placement test and final test (?kind=post).
-// Both use the same questions so we can compare the before and after scores.
-(async function () {
-  const { $, $$, esc } = UI;
-  const kind = UI.param("kind") === "post" ? "post" : "diagnostic";
-  const label = kind === "post" ? "Final Assessment" : "Placement Exam";
+const finalExam = StudentUI.param("kind") === "post";
+const examLabel = finalExam ? "Final Assessment" : "Placement Exam";
 
-  const { user, course, main } = await UI.mountShell({ role: "student", sidebar: false, narrow: true, context: label });
-
-  if (kind === "post" && !user.diagnostic) { location.href = "diagnostic.html"; return; }
-
-  const previous = user[kind];
-
-  // The final assessment opens only after the whole course is finished.
-  if (kind === "post" && !previous && !Adaptive.readyForPost(course, user)) {
-    main.innerHTML = `
-      <div class="page-head"><h1>${label}</h1></div>
-      <div class="callout warn"><strong>Not unlocked yet.</strong> Finish every topic first, then come back.</div>
-      <a class="btn secondary" href="dashboard.html">← Back to dashboard</a>`;
+StudentUI.page({ narrow: true, context: examLabel }, async ({ main, dashboard, view, history }) => {
+  const { $, esc, attemptLink, formatDate } = StudentUI;
+  if (finalExam && !dashboard.final_unlocked) {
+    main.innerHTML = `<div class="page-head"><h1>${examLabel}</h1></div>
+      ${StudentUI.message("Master every topic before taking the final assessment.")}`;
     return;
   }
-
-  if (previous) {
-    main.innerHTML = `
-      <div class="page-head"><h1>${label}</h1></div>
-      <div class="card">
-        <p>You took the ${label.toLowerCase()} on ${UI.formatDate(previous.date)} and scored <strong>${previous.pct}%</strong>.</p>
-        <div class="btn-row">
-          <a class="btn" href="results.html?kind=${kind}">See results</a>
-          <a class="btn secondary" href="dashboard.html">Back to dashboard</a>
-        </div>
-      </div>`;
-    return;
+  const { questions } = await StudentApi.request("/diagnostic");
+  if (!questions.length) { main.innerHTML = StudentUI.message("No assessment questions are available yet."); return; }
+  const kind = finalExam ? "final" : "diagnostic";
+  const previous = (await history()).slice().reverse().find(attempt => attempt.kind === kind);
+  const groups = new Map();
+  for (const item of questions) {
+    if (!groups.has(item.topic_id)) groups.set(item.topic_id, []);
+    groups.get(item.topic_id).push(item);
   }
-
-  const { sections } = await Api.getAssessment();
-  const STEPS = 3;
-  const perStep = Math.ceil(sections.length / STEPS);
+  const sections = Array.from(groups.entries());
+  const perStep = Math.ceil(sections.length / 3);
   const steps = [];
-  for (let i = 0; i < sections.length; i += perStep) steps.push(sections.slice(i, i + perStep));
-  const total = sections.reduce((n, s) => n + s.questions.length, 0);
+  for (let index = 0; index < sections.length; index += perStep) steps.push(sections.slice(index, index + perStep));
 
-  let n = 0;
+  let number = 0;
   main.innerHTML = `
-    <div class="page-head">
-      <p class="step-label" style="color:var(--accent);font-weight:600;margin-bottom:4px"></p>
-      <h1>${label}</h1>
-      <p>${kind === "post"
-        ? "The same questions as your placement exam, so you can see how much you've improved."
-        : "Answer what you can. Topics you already understand will be skipped in your learning path. It's fine to leave a question blank if you don't know it."}</p>
-    </div>
+    <div class="page-head"><p class="step-label" aria-live="polite"></p><h1>${examLabel}</h1>
+      <p>${finalExam ? "Compare this result with your placement exam." : "Complete every question to find your starting point."}</p></div>
+    ${previous ? `<p class="hint">Last attempt (${esc(formatDate(previous.created_at))}): <a href="${attemptLink(previous.attempt_id)}">${previous.score}% · View results</a></p>` : ""}
     <div class="stepper" aria-hidden="true">${steps.map(() => "<span></span>").join("")}</div>
     <form id="exam" novalidate>
-      ${steps.map((step, si) => `
-        <div class="step" data-step="${si}" ${si ? "hidden" : ""}>
-          ${step.map((sec) => sec.questions.map((q) => UI.renderQuestion(q, ++n)).join("")).join("")}
-        </div>`).join("")}
+      ${steps.map((step, index) => `<div class="step"${index ? " hidden" : ""}>${step.map(([topicId, items]) =>
+        `<h2>${esc(view.title(topicId))}</h2>${items.map(item => Assessment.question(item, number++)).join("")}`).join("")}</div>`).join("")}
+      <p class="error-text" role="alert"></p>
       <div class="sticky-submit">
         <button type="button" class="btn secondary" id="back">← Back</button>
-        <span class="answered-count" id="count"></span>
+        <span class="answered-count" id="count" aria-live="polite"></span>
         <button type="button" class="btn" id="next">Next →</button>
+        <button type="submit" class="btn" hidden>Submit answers</button>
       </div>
-    </form>
-    <p class="hint" style="text-align:center">Topics you fully understand will not appear in your course list.</p>`;
-
+    </form>`;
   const form = $("#exam");
+  const panes = [...form.querySelectorAll(".step")];
+  const indicators = [...main.querySelectorAll(".stepper span")];
+  const back = $("#back");
+  const next = $("#next");
+  const submit = form.querySelector('[type="submit"]');
   let current = 0;
-
-  function update() {
-    $$(".step", form).forEach((el, i) => { el.hidden = i !== current; });
-    $$(".stepper span").forEach((el, i) => el.classList.toggle("done", i <= current));
+  function updateStep() {
+    panes.forEach((pane, index) => { pane.hidden = index !== current; });
+    indicators.forEach((indicator, index) => indicator.classList.toggle("done", index <= current));
     $(".step-label").textContent = `Step ${current + 1} of ${steps.length}`;
-    $("#back").style.visibility = current === 0 ? "hidden" : "visible";
-    $("#next").textContent = current === steps.length - 1 ? "Submit answers" : "Next →";
-    $("#count").textContent = `${UI.countAnswered(form)} of ${total} answered`;
+    back.hidden = current === 0;
+    next.hidden = current === steps.length - 1;
+    submit.hidden = !next.hidden;
   }
-
-  UI.wireOrderQuestions(form, update);
-  form.addEventListener("change", update);
-
-  $("#back").addEventListener("click", () => { current = Math.max(0, current - 1); update(); window.scrollTo(0, 0); });
-  $("#next").addEventListener("click", async () => {
-    if (current < steps.length - 1) { current += 1; update(); window.scrollTo(0, 0); return; }
-    const answered = UI.countAnswered(form);
-    if (answered < total && !confirm(`You've answered ${answered} of ${total} questions. Submit anyway?`)) return;
-    $("#next").disabled = true;
-    try {
-      await Api.submitAssessment(kind, UI.collectAnswers(form));
-      location.href = `results.html?kind=${kind}`;
-    } catch (err) {
-      $("#next").disabled = false;
-      UI.toast(err.message);
+  function move(delta) {
+    current += delta;
+    updateStep();
+    main.scrollIntoView();
+  }
+  back.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  form.addEventListener("submit", event => {
+    if (current !== steps.length - 1) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
     }
   });
-
-  update();
-})();
+  updateStep();
+  Assessment.wire(form, questions, answers => StudentApi.submit(dashboard.student, kind, answers));
+});

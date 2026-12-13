@@ -1,65 +1,24 @@
-// Quiz page. We also save how long they spent, for our evaluation.
-(async function () {
-  const { $, esc } = UI;
-  const topicId = UI.param("topic");
-  const { user, course, main } = await UI.mountShell({ role: "student", activeTopic: topicId, narrow: true, context: "Topic quiz" });
+const quizTopicId = Number(StudentUI.param("topic"));
 
-  let quiz;
-  try {
-    quiz = await Api.getQuiz(topicId);
-  } catch (err) {
-    main.innerHTML = `<div class="card empty"><p>That topic doesn't exist.</p><a class="btn" href="dashboard.html">Back to dashboard</a></div>`;
-    return;
-  }
-
-  if (!Adaptive.isUnlocked(course, user, topicId) && !Adaptive.isMastered(user, topicId)) {
-    location.href = `lesson.html?topic=${encodeURIComponent(topicId)}`;
-    return;
-  }
-
-  const { topic, questions, threshold } = quiz;
-  const state = Adaptive.stateOf(user, topicId);
-  const attemptNo = ((state && state.attempts.length) || 0) + 1;
-
-  if (!questions.length) {
-    main.innerHTML = `<div class="page-head"><h1>${esc(topic.title)} quiz</h1></div>
-      <div class="card empty">No questions have been added for this topic yet.</div>`;
-    return;
-  }
-
+StudentUI.page({ narrow: true, context: "Topic quiz", topicId: quizTopicId }, async ({ main, dashboard, view, history }) => {
+  const { $, esc, lessonLink, locked, message } = StudentUI;
+  const topic = view.byId.get(quizTopicId);
+  if (!topic) { main.innerHTML = message("That topic does not exist."); return; }
+  if (!view.canQuiz(quizTopicId)) { main.innerHTML = locked(topic, dashboard, view); return; }
+  const { questions } = await StudentApi.request(`/topics/${quizTopicId}/quiz`);
+  if (!questions.length) { main.innerHTML = message("No quiz questions have been added for this topic."); return; }
+  const previous = (await history()).filter(attempt => attempt.kind === "quiz" && attempt.topic_id === quizTopicId);
   main.innerHTML = `
-    <div class="page-head">
-      <p style="color:var(--accent);font-weight:600;margin-bottom:4px">Attempt ${attemptNo}</p>
-      <h1>${esc(topic.title)} quiz</h1>
-      <p>${questions.length} questions · You need ${threshold}% to master this topic.</p>
-    </div>
+    <div class="page-head"><p>Attempt ${previous.length + 1}</p><h1>${esc(topic.title)} quiz</h1>
+      <p>${questions.length} questions · You need ${dashboard.mastery_threshold}% to master this topic.</p></div>
     <form id="quiz" novalidate>
-      ${questions.map((q, i) => UI.renderQuestion(q, i + 1)).join("")}
+      ${questions.map(Assessment.question).join("")}
+      <p class="error-text" role="alert"></p>
       <div class="sticky-submit">
-        <a class="btn secondary" href="lesson.html?topic=${encodeURIComponent(topicId)}">← Lesson</a>
-        <span class="answered-count" id="count"></span>
-        <button type="submit" class="btn" id="submit">Submit</button>
+        <a class="btn secondary" href="${lessonLink(quizTopicId)}">← Lesson</a>
+        <span class="answered-count" id="count" aria-live="polite"></span>
+        <button type="submit" class="btn">Submit answers</button>
       </div>
     </form>`;
-
-  const form = $("#quiz");
-  const started = Date.now();
-  const update = () => { $("#count").textContent = `${UI.countAnswered(form)} of ${questions.length} answered`; };
-  UI.wireOrderQuestions(form, update);
-  form.addEventListener("change", update);
-  update();
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const answered = UI.countAnswered(form);
-    if (answered < questions.length && !confirm(`You've answered ${answered} of ${questions.length}. Submit anyway?`)) return;
-    $("#submit").disabled = true;
-    try {
-      await Api.submitQuiz(topicId, UI.collectAnswers(form), (Date.now() - started) / 1000);
-      location.href = "results.html";
-    } catch (err) {
-      $("#submit").disabled = false;
-      UI.toast(err.message);
-    }
-  });
-})();
+  Assessment.wire($("#quiz"), questions, answers => StudentApi.submit(dashboard.student, `topics/${quizTopicId}/quiz`, answers));
+});

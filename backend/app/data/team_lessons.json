@@ -1,0 +1,93 @@
+{
+  "1": {
+    "blocks": [
+      {
+        "p": "A class is a blueprint. It describes what data something has (fields) and what it can do (methods). An object is one actual thing built from that blueprint."
+      },
+      {
+        "h": "Key ideas"
+      },
+      {
+        "list": [
+          "A class is written once; you can create many objects from it.",
+          "Each object has its own copy of the fields.",
+          "Objects are created with the new keyword.",
+          "Use dot notation to reach fields and methods: dog.bark()."
+        ]
+      },
+      {
+        "code": "public class Dog {\n    String name;          // field\n    int age;\n\n    void bark() {          // method\n        System.out.println(name + \" says woof\");\n    }\n}\n\nDog rex = new Dog();      // object\nrex.name = \"Rex\";\nrex.bark();               // Rex says woof",
+        "label": "Dog.java"
+      },
+      {
+        "tip": "Think of a class as a cookie cutter and objects as the cookies. Changing one cookie does not change the others."
+      }
+    ],
+    "outcomes": [
+      "Explain what a class is.",
+      "Explain what an object is.",
+      "Create an object from a class.",
+      "Access an object's fields and methods."
+    ]
+  },
+  "2": {
+    "blocks": [
+      {
+        "p": "A constructor runs automatically when you create an object with new. Its job is to put the object in a valid starting state."
+      },
+      {
+        "h": "Key ideas"
+      },
+      {
+        "list": [
+          "A constructor has the same name as the class and no return type.",
+          "If you write no constructor, Java gives you an empty default one.",
+          "this.field = param copies a parameter into the object's field.",
+          "You can overload constructors to allow different ways of creating objects."
+        ]
+      },
+      {
+        "code": "public class Point {\n    private int x;\n    private int y;\n\n    public Point() {              // no-arg constructor\n        this(0, 0);\n    }\n\n    public Point(int x, int y) {  // overloaded constructor\n        this.x = x;\n        this.y = y;\n    }\n}\n\nPoint origin = new Point();\nPoint p = new Point(3, 4);",
+        "label": "Point.java"
+      },
+      {
+        "tip": "Common mistake: writing public void Point(). Adding a return type turns it into an ordinary method, not a constructor."
+      }
+    ],
+    "outcomes": [
+      "Write a constructor that initializes fields.",
+      "Explain the default constructor.",
+      "Use this to refer to the current object."
+    ]
+  },
+  "3": {
+    "blocks": [
+      {
+        "p": "Encapsulation means keeping an object's data private and exposing only the operations that make sense. Outside code talks to the object through its public methods."
+      },
+      {
+        "h": "Key ideas"
+      },
+      {
+        "list": [
+          "Mark fields private so only the class can touch them.",
+          "Provide getX() methods to read and setX() methods to change values.",
+          "Setters can validate input and protect the object's rules.",
+          "The internal design can change without breaking code that uses the class."
+        ]
+      },
+      {
+        "code": "public class BankAccount {\n    private double balance;\n\n    public double getBalance() {\n        return balance;\n    }\n\n    public void deposit(double amount) {\n        if (amount <= 0) {\n            throw new IllegalArgumentException(\"Deposit must be positive\");\n        }\n        balance += amount;\n    }\n}",
+        "label": "BankAccount.java"
+      },
+      {
+        "tip": "Not every field needs a setter. A balance should change only through deposit and withdraw, not be set to any number."
+      }
+    ],
+    "outcomes": [
+      "Explain public and private access.",
+      "Use getters and setters.",
+      "Describe why data hiding is useful."
+    ]
+  }
+}

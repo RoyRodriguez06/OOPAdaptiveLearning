@@ -453,6 +453,15 @@ dialog .dialog-foot { display: flex; justify-content: flex-end; gap: 10px; margi
 
 /* Responsive */
 
+[hidden] { display: none !important; }
+.preview-notice { font-size: .9rem; margin-bottom: 16px; }
+.progress-stats { margin-bottom: 18px; }
+#resume { margin-bottom: 14px; }
+.step-label { color: var(--accent); font-weight: 600; }
+.question { min-width: 0; border: 1px solid var(--border); }
+.sticky-submit { flex-wrap: wrap; }
+.menu-panel .who, .page-head, .list-row .grow { overflow-wrap: anywhere; }
+
 @media (max-width: 1000px) {
   .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
