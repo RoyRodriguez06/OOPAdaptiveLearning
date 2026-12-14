@@ -1,0 +1,27 @@
+# Existing free preview service. Adopt only in the confirmed My Workspace.
+# Review Render's plan before approval; this must not create a duplicate service.
+services:
+  - type: web
+    name: adaptive-oop-learning-preview
+    runtime: python
+    repo: https://github.com/RoyRodriguez06/OOPAdaptiveLearning
+    branch: complete/proposal-platform
+    region: virginia
+    plan: free
+    numInstances: 1
+    autoDeployTrigger: 'off'
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: gunicorn --chdir backend -c backend/gunicorn.conf.py run:app
+    healthCheckPath: /api/health
+    domains:
+      - learn.selinaki.com
+    renderSubdomainPolicy: enabled
+    envVars:
+      - key: APP_ENV
+        value: preview
+      - key: FRONTEND_ORIGINS
+        value: ''
+      - key: SECRET_KEY
+        generateValue: true
+      - key: INSTRUCTOR_SETUP_CODE
+        generateValue: true

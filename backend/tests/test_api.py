@@ -1,6 +1,5 @@
 import pytest
-from app import create_app
-from app.repositories.memory_repository import MemoryRepository
+from tests.legacy_fixture import create_app, MemoryRepository
 
 CORRECT={'101':'A','102':'B','201':'A','202':'B','301':'A','302':'A'}
 WRONG={'101':'D','102':'D','201':'D','202':'D','301':'D','302':'D'}
@@ -198,7 +197,7 @@ def test_explicit_preview_mode():
     page=client.get('/')
     assert page.status_code==200
     assert b'Project preview' in page.data
-    assert b'Use test names only' in page.data
+    assert b'Use test accounts only' in page.data
     s=student(client)
     assert diagnose(client,s,CORRECT).status_code==200
 

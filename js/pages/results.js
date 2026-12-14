@@ -24,6 +24,7 @@ StudentUI.page({ narrow: true, context: "Results" }, async ({ main, dashboard, v
       <div class="grow"><h2>${esc(summary)}</h2>
         <p>${attempt.correct_count} of ${attempt.question_count} correct</p>
         ${quizResult ? statusBadge(quizResult.state) : ""}</div></div></section>
+    ${attempt.feedback?.length ? `<section class="card"><h2>What to practice next</h2>${attempt.feedback.map(item => `<h3>${esc(view.title(item.topic_id))}</h3><ul>${item.review_outcomes.map(outcome => `<li>${esc(outcome)}</li>`).join('')}</ul><a href="lesson.html?topic=${item.topic_id}">Revisit the examples →</a>`).join('')}<p class="hint">Feedback identifies learning outcomes to review without publishing assessment answer keys.</p></section>` : '<p class="callout success">Every assessed outcome was answered correctly on this attempt.</p>'}
     ${recommendation(dashboard, view)}
     <section class="card"><h2>By topic</h2><div class="table-wrap"><table>
       <thead><tr><th>Topic</th><th class="num">Correct</th><th class="num">Score</th><th>Mastery at submission</th></tr></thead>

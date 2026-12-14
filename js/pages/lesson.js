@@ -6,6 +6,13 @@ StudentUI.page({ narrow: true, context: "Lesson", topicId: lessonTopicId }, asyn
   const { topic } = await StudentApi.request(`/topics/${lessonTopicId}`);
   if (!view.canRead(lessonTopicId)) { main.innerHTML = locked(topic, dashboard, view); return; }
   const { lesson, prerequisites } = topic;
+  const activityPath = `/students/${dashboard.student.student_id}/topics/${lessonTopicId}/activity`;
+  const ping = () => { if (!document.hidden) StudentApi.request(activityPath, {}).catch(() => {}); };
+  ping();
+  let lastInteraction = Date.now();
+  for (const event of ['pointerdown','keydown','scroll']) document.addEventListener(event, () => lastInteraction = Date.now(), {passive:true});
+  const timer = setInterval(() => { if (Date.now() - lastInteraction < 60000) ping(); }, 15000);
+  window.addEventListener('pagehide', () => clearInterval(timer), {once:true});
   const body = (lesson.blocks || []).map(block => {
     if (block.h) return `<h2>${esc(block.h)}</h2>`;
     if (block.p) return `<p>${esc(block.p)}</p>`;
@@ -27,6 +34,7 @@ StudentUI.page({ narrow: true, context: "Lesson", topicId: lessonTopicId }, asyn
       ${media ? `<section class="card"><h2>Helpful video</h2>
         ${media.youtube ? `<iframe class="video-embed" loading="lazy" src="https://www.youtube-nocookie.com/embed/${media.youtube}" title="${esc(topic.title)} video" allowfullscreen></iframe>` : ""}
         <p><a href="${esc(media.url)}" target="_blank" rel="noopener noreferrer">Open video in a new tab →</a></p></section>` : ""}
+      ${lesson.sources?.length ? `<section class="card"><h2>Further reading</h2><ul>${lesson.sources.map(source => `<li><a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.title)}</a></li>`).join('')}</ul></section>` : ''}
       ${view.canQuiz(lessonTopicId) ? `<section class="card"><h2>Check your understanding</h2>
         <p>Score at least ${dashboard.mastery_threshold}% to master this topic.</p>
         <a class="btn" href="${quizLink(lessonTopicId)}">Take the quiz →</a></section>` : locked(topic, dashboard, view)}

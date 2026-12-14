@@ -44,11 +44,11 @@ window.StudentUI = (() => {
         <span class="spacer-sm"></span>
         <nav class="topnav" aria-label="Main">${nav}</nav>
         <div class="menu">
-          <button class="avatar-btn" aria-expanded="false" aria-controls="profile-menu" aria-label="Preview profile: ${esc(student.name)}">${esc(initials)}</button>
+          <button class="avatar-btn" aria-expanded="false" aria-controls="profile-menu" aria-label="Account: ${esc(student.name)}">${esc(initials)}</button>
           <div class="menu-panel" id="profile-menu">
-            <div class="who"><strong>${esc(student.name)}</strong>Preview profile</div>
+            <div class="who"><strong>${esc(student.name)}</strong>${student.learning_mode === "traditional" ? "Traditional path" : "Adaptive path"}</div>
             <a href="progress.html">My progress</a>
-            <a href="index.html">Switch profile</a>
+            <button type="button" id="signout">Sign out</button>
           </div>
         </div>
       </header>
@@ -64,11 +64,12 @@ window.StudentUI = (() => {
           </ul>
         </aside>
         <main class="main ${options.narrow ? "narrow" : ""}" id="main">
-          <p class="callout preview-notice">Project preview · No sign-in · Temporary records reset on server restart.</p>
+          <p class="callout preview-notice">Project preview · Use test accounts only · Accounts and progress reset on server restart.</p>
           <div id="page-content"><p role="status">Loading…</p></div>
         </main>
       </div>
       <footer class="footer">CSCI 456 Senior Project · NYIT · 2026</footer>`;
+    $("#signout").addEventListener("click", () => StudentApi.logout().catch(error => alert(error.message)));
     for (const [button, panel] of [[$(".avatar-btn"), $("#profile-menu")], [$(".sidebar-toggle"), $("#course-sidebar")]]) {
       const close = () => { panel.classList.remove("open"); button.setAttribute("aria-expanded", "false"); };
       button.addEventListener("click", () => button.setAttribute("aria-expanded", panel.classList.toggle("open")));
