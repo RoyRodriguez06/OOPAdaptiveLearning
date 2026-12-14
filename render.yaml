@@ -5,7 +5,7 @@ services:
     name: adaptive-oop-learning-preview
     runtime: python
     repo: https://github.com/RoyRodriguez06/OOPAdaptiveLearning
-    branch: complete/proposal-platform
+    branch: main
     region: virginia
     plan: free
     numInstances: 1
