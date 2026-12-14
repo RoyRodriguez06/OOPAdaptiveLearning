@@ -31,11 +31,11 @@
             "h": "Describe the counter: state and behavior"
           },
           {
-            "p": "A field is a variable declared inside the class that stores information. The field visits stores a whole number (int). Its current value is the counter\u2019s state. A method is a named action. admit() is the behavior that records one visitor."
+            "p": "A field is a variable declared inside the class that stores information. The field visits stores a whole number (int). Its current value is the counter’s state. A method is a named action. admit() is the behavior that records one visitor."
           },
           {
             "code": "class VisitCounter {\n    int visits = 0;\n\n    void admit() {\n        visits = visits + 1;\n    }\n}",
-            "label": "Java snippet \u00b7 class definition"
+            "label": "Java snippet · class definition"
           },
           {
             "list": [
@@ -52,20 +52,20 @@
             "p": "VisitCounter north declares a variable that can refer to a VisitCounter. new VisitCounter() creates an object. The full line stores a reference to that object in north. A reference lets Java find the object later. The dot in north.admit() tells Java which object should perform the action; parentheses call the method."
           },
           {
-            "p": "Save the full program below as MuseumDemo.java if you want to run it in your own Java environment. Java starts in main. For now, treat the main line as the program\u2019s entry point; System.out.println(...) prints one line."
+            "p": "Save the full program below as MuseumDemo.java if you want to run it in your own Java environment. Java starts in main. For now, treat the main line as the program’s entry point; System.out.println(...) prints one line."
           },
           {
             "code": "class VisitCounter {\n    int visits = 0;\n\n    void admit() {\n        visits = visits + 1;\n    }\n}\n\npublic class MuseumDemo {\n    public static void main(String[] args) {\n        VisitCounter north = new VisitCounter();\n        VisitCounter south = new VisitCounter();\n        north.admit();\n        System.out.println(north.visits);\n        System.out.println(south.visits);\n    }\n}",
-            "label": "Runnable Java \u00b7 MuseumDemo.java"
+            "label": "Runnable Java · MuseumDemo.java"
           },
           {
             "output": "1\n0"
           },
           {
             "list": [
-              "First new: north \u2192 Counter A (visits = 0).",
-              "Second new: south \u2192 Counter B (visits = 0).",
-              "After north.admit(): A holds 1; B still holds 0. The dot in south.visits reads B\u2019s field."
+              "First new: north → Counter A (visits = 0).",
+              "Second new: south → Counter B (visits = 0).",
+              "After north.admit(): A holds 1; B still holds 0. The dot in south.visits reads B’s field."
             ]
           },
           {
@@ -98,12 +98,12 @@
           },
           {
             "code": "VisitCounter backup = north;\nbackup.admit();",
-            "label": "Java snippet \u00b7 insert before the first print"
+            "label": "Java snippet · insert before the first print"
           },
           {
             "list": [
-              "north and backup \u2192 Counter A. Both names reach the same visits field, which is now 2.",
-              "south \u2192 Counter B. It still has 0. The new output is 2, then 0."
+              "north and backup → Counter A. Both names reach the same visits field, which is now 2.",
+              "south → Counter B. It still has 0. The new output is 2, then 0."
             ]
           },
           {
@@ -112,7 +112,7 @@
               "choices": [
                 {
                   "text": "VisitCounter backup = north;",
-                  "feedback": "This keeps two names for A, so the next call changes north\u2019s count."
+                  "feedback": "This keeps two names for A, so the next call changes north’s count."
                 },
                 {
                   "text": "VisitCounter backup = new VisitCounter();",
@@ -135,7 +135,7 @@
             "h": "Takeaway"
           },
           {
-            "p": "A class defines the fields and methods; an object holds its own instance state. Count evaluations of new to count objects here. When tracing a dot, follow the reference to the object it reaches. You\u2019ll use all three ideas on the topic quiz."
+            "p": "A class defines the fields and methods; an object holds its own instance state. Count evaluations of new to count objects here. When tracing a dot, follow the reference to the object it reaches. You’ll use all three ideas on the topic quiz."
           }
         ]
       }
@@ -177,7 +177,7 @@
           },
           {
             "code": "class ReadingLog {\n    int pages;\n\n    ReadingLog(int pages) {\n        this.pages = pages;\n    }\n\n    ReadingLog() {\n        this(0);\n    }\n}\n\npublic class ReadingDemo {\n    public static void main(String[] args) {\n        ReadingLog newBook = new ReadingLog();\n        ReadingLog ongoing = new ReadingLog(40);\n        System.out.println(newBook.pages);\n        System.out.println(ongoing.pages);\n    }\n}",
-            "label": "Runnable Java \u00b7 ReadingDemo.java"
+            "label": "Runnable Java · ReadingDemo.java"
           },
           {
             "output": "0\n40"
@@ -200,7 +200,7 @@
               "choices": [
                 {
                   "text": "It still starts the log at 0.",
-                  "feedback": "A field\u2019s default value does not supply a missing constructor."
+                  "feedback": "A field’s default value does not supply a missing constructor."
                 },
                 {
                   "text": "Java calls ReadingLog(int pages) with 0 automatically.",
@@ -235,7 +235,7 @@
       "order": 3,
       "lesson": {
         "format": "plain_text",
-        "content": "Protect a prepaid card\u2019s balance by giving callers safe operations.",
+        "content": "Protect a prepaid card’s balance by giving callers safe operations.",
         "minutes": 11,
         "outcomes": [
           "Use public and private access",
@@ -263,7 +263,7 @@
           },
           {
             "code": "class TransitCard {\n    private int credits = 0;\n\n    public boolean topUp(int amount) {\n        if (amount <= 0) {\n            return false;\n        }\n        credits = credits + amount;\n        return true;\n    }\n\n    public int balance() {\n        return credits;\n    }\n}\n\npublic class TransitDemo {\n    public static void main(String[] args) {\n        TransitCard card = new TransitCard();\n        System.out.println(card.topUp(5));\n        System.out.println(card.topUp(-2));\n        System.out.println(card.balance());\n    }\n}",
-            "label": "Runnable Java \u00b7 TransitDemo.java"
+            "label": "Runnable Java · TransitDemo.java"
           },
           {
             "output": "true\nfalse\n5"
@@ -349,7 +349,7 @@
           },
           {
             "code": "class PrintShop {\n    int price(int sheets) {\n        return sheets * 3;\n    }\n\n    int price(int sheets, int centsPerSheet) {\n        return sheets * centsPerSheet;\n    }\n}\n\npublic class PrintShopDemo {\n    public static void main(String[] args) {\n        PrintShop shop = new PrintShop();\n        int standard = shop.price(4);\n        System.out.println(standard);\n        System.out.println(shop.price(4, 5));\n    }\n}",
-            "label": "Runnable Java \u00b7 PrintShopDemo.java"
+            "label": "Runnable Java · PrintShopDemo.java"
           },
           {
             "output": "12\n20"
@@ -432,7 +432,7 @@
           },
           {
             "code": "class ParkSign {\n    private final String location;\n\n    ParkSign(String location) {\n        this.location = location;\n    }\n\n    public String locationText() {\n        return location;\n    }\n}\n\nclass TrailSign extends ParkSign {\n    private final int kilometers;\n\n    TrailSign(String location, int kilometers) {\n        super(location);\n        this.kilometers = kilometers;\n    }\n\n    public String routeText() {\n        return locationText() + \": \" + kilometers + \" km\";\n    }\n}\n\npublic class ParkDemo {\n    public static void main(String[] args) {\n        TrailSign sign = new TrailSign(\"North Loop\", 3);\n        System.out.println(sign.locationText());\n        System.out.println(sign.routeText());\n    }\n}",
-            "label": "Runnable Java \u00b7 ParkDemo.java"
+            "label": "Runnable Java · ParkDemo.java"
           },
           {
             "output": "North Loop\nNorth Loop: 3 km"
@@ -515,7 +515,7 @@
           },
           {
             "code": "class Notice {\n    public String text() {\n        return \"Station update\";\n    }\n}\n\nclass DelayNotice extends Notice {\n    @Override\n    public String text() {\n        return \"Train delayed\";\n    }\n\n    public int delayMinutes() {\n        return 12;\n    }\n}\n\npublic class StationDemo {\n    public static void main(String[] args) {\n        Notice notice = new DelayNotice();\n        System.out.println(notice.text());\n        notice = new Notice();\n        System.out.println(notice.text());\n    }\n}",
-            "label": "Runnable Java \u00b7 StationDemo.java"
+            "label": "Runnable Java · StationDemo.java"
           },
           {
             "output": "Train delayed\nStation update"
@@ -523,7 +523,7 @@
           {
             "list": [
               "Both calls are legal because Notice declares text().",
-              "The first reference points to a DelayNotice; the second points to a Notice. The variable\u2019s declared type never changes.",
+              "The first reference points to a DelayNotice; the second points to a Notice. The variable’s declared type never changes.",
               "Adding text(int limit) would be overloading, not overriding text(). The compiler selects a parameter list before runtime dispatch."
             ]
           },
@@ -598,7 +598,7 @@
           },
           {
             "code": "interface Labelled {\n    String label();\n}\n\ninterface Openable {\n    boolean isOpen();\n}\n\nabstract class Exhibit {\n    private final String title;\n\n    Exhibit(String title) {\n        this.title = title;\n    }\n\n    String title() {\n        return title;\n    }\n\n    public abstract String label();\n}\n\nclass Gallery extends Exhibit implements Labelled, Openable {\n    Gallery(String title) {\n        super(title);\n    }\n\n    @Override\n    public String label() {\n        return \"Gallery: \" + title();\n    }\n\n    @Override\n    public boolean isOpen() {\n        return true;\n    }\n}\n\npublic class ExhibitDemo {\n    public static void main(String[] args) {\n        Gallery gallery = new Gallery(\"Prints\");\n        Labelled labelled = gallery;\n        Openable openable = gallery;\n        System.out.println(labelled.label());\n        System.out.println(openable.isOpen());\n    }\n}",
-            "label": "Runnable Java \u00b7 ExhibitDemo.java"
+            "label": "Runnable Java · ExhibitDemo.java"
           },
           {
             "output": "Gallery: Prints\ntrue"
@@ -678,7 +678,7 @@
           },
           {
             "code": "public class BookingDemo {\n    static void reserve(int seats) {\n        if (seats < 1) {\n            throw new IllegalArgumentException(\"Choose at least one seat.\");\n        }\n        System.out.println(\"Reserved: \" + seats);\n    }\n\n    public static void main(String[] args) {\n        reserve(2);\n        try {\n            reserve(0);\n            System.out.println(\"Booking saved\");\n        } catch (IllegalArgumentException problem) {\n            System.out.println(problem.getMessage());\n        }\n        System.out.println(\"Desk still open\");\n    }\n}",
-            "label": "Runnable Java \u00b7 BookingDemo.java"
+            "label": "Runnable Java · BookingDemo.java"
           },
           {
             "output": "Reserved: 2\nChoose at least one seat.\nDesk still open"
@@ -698,7 +698,7 @@
           },
           {
             "code": "static String firstLine(java.nio.file.Path path)\n        throws java.io.IOException {\n    try (java.io.BufferedReader reader =\n             java.nio.file.Files.newBufferedReader(path)) {\n        return reader.readLine();\n    }\n}",
-            "label": "Java snippet \u00b7 method inside a class"
+            "label": "Java snippet · method inside a class"
           },
           {
             "p": "readLine() returns the first line, or null for an empty file. Closing the reader is automatic. The throws declaration lets a read failure reach the caller."
@@ -772,7 +772,7 @@
           },
           {
             "code": "import java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\n\npublic class TripDemo {\n    public static void main(String[] args) {\n        List<String> arrivals = new ArrayList<>();\n        arrivals.add(\"Mina\");\n        arrivals.add(\"Lee\");\n        arrivals.add(\"Mina\");\n        Set<String> uniqueNames = new HashSet<>(arrivals);\n        Map<String, Integer> buses = new HashMap<>();\n        buses.put(\"Mina\", 1);\n        buses.put(\"Mina\", 2);\n\n        for (String arrival : arrivals) {\n            System.out.println(arrival);\n        }\n        System.out.println(uniqueNames.size());\n        System.out.println(buses.get(\"Mina\"));\n    }\n}",
-            "label": "Runnable Java \u00b7 TripDemo.java"
+            "label": "Runnable Java · TripDemo.java"
           },
           {
             "output": "Mina\nLee\nMina\n2\n2"
@@ -782,7 +782,7 @@
               "Imports name library types. ArrayList, HashSet and HashMap implement List, Set and Map.",
               "The enhanced for loop visits each list entry in order, including the repeated Mina.",
               "The set made from arrivals has two names. HashSet does not promise an iteration order.",
-              "The map has one entry: the second put changes Mina\u2019s bus from 1 to 2."
+              "The map has one entry: the second put changes Mina’s bus from 1 to 2."
             ]
           },
           {
@@ -941,6 +941,72 @@
         "assessment": "final",
         "outcome": "Read and update instance fields",
         "code": "class Counter { int value; void increment() { value++; } }\nCounter x = new Counter();\nCounter y = new Counter();\nx.value = 4;\nSystem.out.println(y.value);"
+      },
+      {
+        "question_id": 10001,
+        "question": "What is the relationship between a class and an object?",
+        "options": {
+          "A": "An object is a blueprint; a class is built from it",
+          "B": "A class is a blueprint; an object is an instance of it",
+          "C": "They are two names for the same thing",
+          "D": "A class can only ever create one object"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Distinguish a class from an object"
+      },
+      {
+        "question_id": 10002,
+        "question": "Which line creates a new Dog object?",
+        "options": {
+          "A": "Dog d = Dog();",
+          "B": "Dog d = new Dog();",
+          "C": "new Dog d;",
+          "D": "Dog d = create Dog();"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Create objects with new"
+      },
+      {
+        "question_id": 10003,
+        "question": "Given Car c = new Car(); how do you call its drive() method?",
+        "options": {
+          "A": "Car.drive();",
+          "B": "drive(c);",
+          "C": "c.drive();",
+          "D": "c->drive();"
+        },
+        "answer": "C",
+        "assessment": "quiz",
+        "outcome": "Create objects with new"
+      },
+      {
+        "question_id": 10004,
+        "question": "What does a field (instance variable) store?",
+        "options": {
+          "A": "A step of the program's control flow",
+          "B": "Data that belongs to each object",
+          "C": "The name of the class file",
+          "D": "Only constant values"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Read and update instance fields"
+      },
+      {
+        "question_id": 10005,
+        "question": "Dog has an instance field named name. What changes after the last line?",
+        "options": {
+          "A": "Also changes b.name",
+          "B": "Only changes a.name",
+          "C": "Causes a compile error",
+          "D": "Changes the class itself"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Read and update instance fields",
+        "code": "Dog a = new Dog();\nDog b = new Dog();\na.name = \"Rex\";"
       }
     ],
     "2": [
@@ -978,7 +1044,7 @@
           "A": "Creates another object",
           "B": "Calls a superclass method",
           "C": "Deletes a parameter",
-          "D": "Assigns the parameter into this object\u2019s field"
+          "D": "Assigns the parameter into this object’s field"
         },
         "answer": "D",
         "assessment": "quiz",
@@ -1062,6 +1128,72 @@
         "answer": "C",
         "assessment": "final",
         "outcome": "Chain constructors and understand default constructors"
+      },
+      {
+        "question_id": 10006,
+        "question": "What is special about a constructor's declaration?",
+        "options": {
+          "A": "It must return void",
+          "B": "It has the same name as the class and no return type",
+          "C": "It must be static",
+          "D": "It must be named init"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Recognize constructor syntax"
+      },
+      {
+        "question_id": 10007,
+        "question": "Which order places the field before the constructor and correctly initializes x?",
+        "options": {
+          "A": "1 → 2 → 3",
+          "B": "3 → 2 → 1",
+          "C": "2 → 1 → 3",
+          "D": "2 → 3 → 1"
+        },
+        "answer": "D",
+        "assessment": "quiz",
+        "outcome": "Initialize fields with this",
+        "code": "public class Point {\n  // Insert the three lines here\n  }\n}\n\n1. this.x = x;\n2. private int x;\n3. public Point(int x) {"
+      },
+      {
+        "question_id": 10008,
+        "question": "In this.name = name; what does this.name refer to?",
+        "options": {
+          "A": "The constructor parameter",
+          "B": "The current object's field",
+          "C": "A static variable",
+          "D": "The class name"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Initialize fields with this"
+      },
+      {
+        "question_id": 10009,
+        "question": "When does Java provide a default (no-argument) constructor?",
+        "options": {
+          "A": "Always",
+          "B": "Only when the class declares no constructors",
+          "C": "Only for abstract classes",
+          "D": "Never"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Chain constructors and understand default constructors"
+      },
+      {
+        "question_id": 10010,
+        "question": "A class has two constructors: Box() and Box(int size). What is this called?",
+        "options": {
+          "A": "Constructor overriding",
+          "B": "Constructor overloading",
+          "C": "Inheritance",
+          "D": "Encapsulation"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Recognize constructor syntax"
       }
     ],
     "3": [
@@ -1082,7 +1214,7 @@
         "question_id": 302,
         "question": "Which operation should reject a negative deposit?",
         "options": {
-          "A": "Only the caller\u2019s display",
+          "A": "Only the caller’s display",
           "B": "The getBalance getter",
           "C": "The import statement",
           "D": "The public deposit method"
@@ -1171,16 +1303,82 @@
       },
       {
         "question_id": 372,
-        "question": "Why should input be validated inside an object\u2019s mutating method?",
+        "question": "Why should input be validated inside an object’s mutating method?",
         "options": {
           "A": "Constructors always validate future changes",
-          "B": "Every caller must obey the object\u2019s rules",
+          "B": "Every caller must obey the object’s rules",
           "C": "Only browsers use methods",
           "D": "Private fields cannot change"
         },
         "answer": "B",
         "assessment": "final",
         "outcome": "Validate changes through methods"
+      },
+      {
+        "question_id": 10011,
+        "question": "Which access modifier hides a field from code outside its class?",
+        "options": {
+          "A": "public",
+          "B": "private",
+          "C": "static",
+          "D": "final"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Use public and private access"
+      },
+      {
+        "question_id": 10012,
+        "question": "Why use a setter instead of making the field public?",
+        "options": {
+          "A": "Setters run faster",
+          "B": "The setter can validate values before storing them",
+          "C": "Public fields are not allowed in Java",
+          "D": "It makes the field static"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Validate changes through methods"
+      },
+      {
+        "question_id": 10013,
+        "question": "What is the conventional getter name for a private int age field?",
+        "options": {
+          "A": "age()",
+          "B": "getAge()",
+          "C": "fetchAge()",
+          "D": "readAge()"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Choose a controlled interface"
+      },
+      {
+        "question_id": 10014,
+        "question": "Assume account is an Account object. What happens when another class tries to update its balance?",
+        "options": {
+          "A": "balance becomes 100",
+          "B": "Compile error: balance has private access",
+          "C": "Runtime exception",
+          "D": "A new field is created"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Use public and private access",
+        "code": "class Account {\n  private double balance;\n}\n// elsewhere:\naccount.balance = 100;"
+      },
+      {
+        "question_id": 10015,
+        "question": "Encapsulation mainly helps by...",
+        "options": {
+          "A": "Making programs shorter",
+          "B": "Protecting an object's state and hiding implementation details",
+          "C": "Letting one class extend many others",
+          "D": "Removing the need for constructors"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Choose a controlled interface"
       }
     ],
     "4": [
@@ -1301,6 +1499,73 @@
         "answer": "A",
         "assessment": "final",
         "outcome": "Distinguish valid overloads"
+      },
+      {
+        "question_id": 10016,
+        "question": "Which pair of methods is a valid overload?",
+        "options": {
+          "A": "int add(int a, int b) and double add(int a, int b)",
+          "B": "int add(int a, int b) and int add(int a, int b, int c)",
+          "C": "int add(int a) and int add(int b)",
+          "D": "void add() and void add()"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Distinguish valid overloads"
+      },
+      {
+        "question_id": 10017,
+        "question": "What does this method return when called with square(4)?",
+        "options": {
+          "A": "4",
+          "B": "8",
+          "C": "16",
+          "D": "Nothing, it is void"
+        },
+        "answer": "C",
+        "assessment": "quiz",
+        "outcome": "Use return values",
+        "code": "int square(int n) {\n  return n * n;\n}"
+      },
+      {
+        "question_id": 10018,
+        "question": "What does the void return type mean?",
+        "options": {
+          "A": "The method returns null",
+          "B": "The method returns nothing",
+          "C": "The method cannot have parameters",
+          "D": "The method is private"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Use return values"
+      },
+      {
+        "question_id": 10019,
+        "question": "print(5) is called and these overloads exist. Which one runs?",
+        "options": {
+          "A": "print(double d)",
+          "B": "print(int i)",
+          "C": "print(String s)",
+          "D": "Compile error: ambiguous"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Distinguish valid overloads",
+        "code": "void print(double d) { ... }\nvoid print(int i)    { ... }\nvoid print(String s) { ... }"
+      },
+      {
+        "question_id": 10020,
+        "question": "A method's signature is made of...",
+        "options": {
+          "A": "Its name and return type",
+          "B": "Its name and parameter types",
+          "C": "Its access modifier and name",
+          "D": "Its body"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Distinguish valid overloads"
       }
     ],
     "5": [
@@ -1332,7 +1597,7 @@
       },
       {
         "question_id": 503,
-        "question": "What does super(name) do in Dog\u2019s constructor?",
+        "question": "What does super(name) do in Dog’s constructor?",
         "options": {
           "A": "Calls an Animal constructor",
           "B": "Creates a second Dog variable",
@@ -1420,6 +1685,71 @@
         "answer": "D",
         "assessment": "final",
         "outcome": "Initialize superclass state"
+      },
+      {
+        "question_id": 10021,
+        "question": "What does a child class inherit from its parent class?",
+        "options": {
+          "A": "Nothing until it copies the code",
+          "B": "Its accessible fields and methods",
+          "C": "Only its constructors",
+          "D": "Only its private fields"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Use inherited accessible behavior"
+      },
+      {
+        "question_id": 10022,
+        "question": "Which declaration makes Dog a subclass of Animal?",
+        "options": {
+          "A": "class Dog implements Animal",
+          "B": "class Dog extends Animal",
+          "C": "class Dog inherits Animal",
+          "D": "class Dog : Animal"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Declare a subclass with extends"
+      },
+      {
+        "question_id": 10023,
+        "question": "What does super(name) do inside a subclass constructor?",
+        "options": {
+          "A": "Calls the parent class's constructor",
+          "B": "Creates a new parent object",
+          "C": "Calls a static method",
+          "D": "Overrides the parent"
+        },
+        "answer": "A",
+        "assessment": "quiz",
+        "outcome": "Initialize superclass state"
+      },
+      {
+        "question_id": 10024,
+        "question": "How many classes can a Java class directly extend?",
+        "options": {
+          "A": "Zero",
+          "B": "One",
+          "C": "Two",
+          "D": "Any number"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Declare a subclass with extends"
+      },
+      {
+        "question_id": 10025,
+        "question": "In class Car extends Vehicle, which is the superclass?",
+        "options": {
+          "A": "Car",
+          "B": "Vehicle",
+          "C": "Object only",
+          "D": "Neither"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Declare a subclass with extends"
       }
     ],
     "6": [
@@ -1540,6 +1870,72 @@
         "answer": "C",
         "assessment": "final",
         "outcome": "Distinguish runtime dispatch from overloading"
+      },
+      {
+        "question_id": 10026,
+        "question": "What does the call to a.sound() print?",
+        "options": {
+          "A": "...",
+          "B": "Meow",
+          "C": "Compile error",
+          "D": "null"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Distinguish runtime dispatch from overloading",
+        "code": "class Animal { String sound() { return \"...\"; } }\nclass Cat extends Animal { String sound() { return \"Meow\"; } }\n\nAnimal a = new Cat();\nSystem.out.println(a.sound());"
+      },
+      {
+        "question_id": 10027,
+        "question": "Method overriding means...",
+        "options": {
+          "A": "Two methods in one class with different parameters",
+          "B": "A subclass redefining a parent method with the same signature",
+          "C": "Making a method private",
+          "D": "Calling a method twice"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Override instance methods"
+      },
+      {
+        "question_id": 10028,
+        "question": "Circle extends Shape and has a public no-argument constructor. Which assignment is valid?",
+        "options": {
+          "A": "Circle c = new Shape();",
+          "B": "Shape s = new Circle();",
+          "C": "Circle c = Shape();",
+          "D": "Shape s = Circle;"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Use superclass references for subclass objects"
+      },
+      {
+        "question_id": 10029,
+        "question": "What is the purpose of the @Override annotation?",
+        "options": {
+          "A": "It is required for overriding to work",
+          "B": "It asks the compiler to check that the method really overrides one",
+          "C": "It makes the method faster",
+          "D": "It hides the parent method"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Override instance methods"
+      },
+      {
+        "question_id": 10030,
+        "question": "When does Java decide which overridden instance method to run?",
+        "options": {
+          "A": "At compile time, from the variable type",
+          "B": "At runtime, from the actual object type",
+          "C": "When the class is loaded",
+          "D": "Randomly"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Distinguish runtime dispatch from overloading"
       }
     ],
     "7": [
@@ -1658,6 +2054,71 @@
         },
         "answer": "B",
         "assessment": "final",
+        "outcome": "Choose between shared state and a capability contract"
+      },
+      {
+        "question_id": 10031,
+        "question": "Which statement about abstract classes is true?",
+        "options": {
+          "A": "You can create objects of them with new",
+          "B": "They cannot be instantiated directly",
+          "C": "They cannot have constructors",
+          "D": "All of their methods must be abstract"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Recognize abstract classes"
+      },
+      {
+        "question_id": 10032,
+        "question": "Which keyword does a class use to adopt an interface?",
+        "options": {
+          "A": "extends",
+          "B": "implements",
+          "C": "uses",
+          "D": "inherits"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Implement interface contracts"
+      },
+      {
+        "question_id": 10033,
+        "question": "A class implements Comparable but neither defines nor inherits compareTo. What happens?",
+        "options": {
+          "A": "It compiles fine",
+          "B": "Compile error unless the class is abstract",
+          "C": "Runtime error when compared",
+          "D": "compareTo returns 0 automatically"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Implement interface contracts"
+      },
+      {
+        "question_id": 10034,
+        "question": "How many interfaces can one class implement?",
+        "options": {
+          "A": "Only one",
+          "B": "Up to two",
+          "C": "Any number",
+          "D": "None if it extends a class"
+        },
+        "answer": "C",
+        "assessment": "quiz",
+        "outcome": "Implement interface contracts"
+      },
+      {
+        "question_id": 10035,
+        "question": "When is an abstract class a better fit than an interface?",
+        "options": {
+          "A": "When unrelated classes share a capability",
+          "B": "When related classes share state (fields) and some code",
+          "C": "When you need multiple inheritance",
+          "D": "Never"
+        },
+        "answer": "B",
+        "assessment": "quiz",
         "outcome": "Choose between shared state and a capability contract"
       }
     ],
@@ -1778,6 +2239,72 @@
         "answer": "A",
         "assessment": "final",
         "outcome": "Understand checked exceptions and cleanup"
+      },
+      {
+        "question_id": 10036,
+        "question": "Which block runs when the try block finishes normally or throws an exception?",
+        "options": {
+          "A": "try",
+          "B": "catch",
+          "C": "finally",
+          "D": "throw"
+        },
+        "answer": "C",
+        "assessment": "quiz",
+        "outcome": "Understand checked exceptions and cleanup"
+      },
+      {
+        "question_id": 10037,
+        "question": "What happens when Java evaluates nums[3]?",
+        "options": {
+          "A": "Prints 3",
+          "B": "Prints 0",
+          "C": "Throws ArrayIndexOutOfBoundsException",
+          "D": "Compile error"
+        },
+        "answer": "C",
+        "assessment": "quiz",
+        "outcome": "Use try and catch",
+        "code": "int[] nums = {1, 2, 3};\nSystem.out.println(nums[3]);"
+      },
+      {
+        "question_id": 10038,
+        "question": "What does the throws clause in a method declaration do?",
+        "options": {
+          "A": "Catches the exception",
+          "B": "Declares that the method may pass the exception to its caller",
+          "C": "Ignores the exception",
+          "D": "Creates a new exception class"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Distinguish throwing from handling"
+      },
+      {
+        "question_id": 10039,
+        "question": "Which keyword explicitly raises an exception?",
+        "options": {
+          "A": "raise",
+          "B": "throw",
+          "C": "catch",
+          "D": "error"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Distinguish throwing from handling"
+      },
+      {
+        "question_id": 10040,
+        "question": "Checked exceptions (like IOException) must be...",
+        "options": {
+          "A": "Ignored",
+          "B": "Caught or declared with throws",
+          "C": "Only handled in main",
+          "D": "Converted to strings"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Understand checked exceptions and cleanup"
       }
     ],
     "9": [
@@ -1840,7 +2367,7 @@
         "options": {
           "A": "It deletes every entry",
           "B": "It changes the key type",
-          "C": "It replaces that key\u2019s previous value",
+          "C": "It replaces that key’s previous value",
           "D": "It adds a duplicate identical key"
         },
         "answer": "C",
@@ -1899,6 +2426,72 @@
         "assessment": "final",
         "outcome": "Iterate safely over collection contents",
         "code": "Set<String> tags = new HashSet<>();\ntags.add(\"java\"); tags.add(\"java\");\nSystem.out.println(tags.size());"
+      },
+      {
+        "question_id": 10041,
+        "question": "Which collection stores key-value pairs?",
+        "options": {
+          "A": "ArrayList",
+          "B": "HashSet",
+          "C": "HashMap",
+          "D": "LinkedList"
+        },
+        "answer": "C",
+        "assessment": "quiz",
+        "outcome": "Choose a collection by behavior"
+      },
+      {
+        "question_id": 10042,
+        "question": "What does a Set guarantee?",
+        "options": {
+          "A": "Elements stay sorted",
+          "B": "No duplicate elements",
+          "C": "Fast access by index",
+          "D": "Fixed size"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Choose a collection by behavior"
+      },
+      {
+        "question_id": 10043,
+        "question": "What is the size of the list after this code?",
+        "options": {
+          "A": "1",
+          "B": "2",
+          "C": "3",
+          "D": "Error: duplicate"
+        },
+        "answer": "C",
+        "assessment": "quiz",
+        "outcome": "Choose a collection by behavior",
+        "code": "List<String> names = new ArrayList<>();\nnames.add(\"Ana\");\nnames.add(\"Ben\");\nnames.add(\"Ana\");"
+      },
+      {
+        "question_id": 10044,
+        "question": "Why declare List<String> list = new ArrayList<>(); instead of ArrayList<String>?",
+        "options": {
+          "A": "It's required by Java",
+          "B": "Coding to the interface lets you swap implementations later",
+          "C": "ArrayList cannot hold Strings",
+          "D": "It uses less memory"
+        },
+        "answer": "B",
+        "assessment": "quiz",
+        "outcome": "Use generic element types"
+      },
+      {
+        "question_id": 10045,
+        "question": "Why can't you write List<int>?",
+        "options": {
+          "A": "Generics only work with object types, so use List<Integer>",
+          "B": "Lists cannot hold numbers",
+          "C": "int is reserved for arrays",
+          "D": "You can; it works"
+        },
+        "answer": "A",
+        "assessment": "quiz",
+        "outcome": "Use generic element types"
       }
     ]
   }

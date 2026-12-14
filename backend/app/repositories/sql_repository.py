@@ -58,6 +58,20 @@ def initial_content(cursor):
     return json.dumps(dict(topics=topics, questions=QUESTIONS))
 
 
+def add_module_questions(content):
+    """Supplement original lessons without replacing instructor work."""
+    used = {q['question_id'] for items in content['questions'].values() for q in items}
+    for topic_id, items in QUESTIONS.items():
+        topic = content['topics'].get(topic_id)
+        if not topic:
+            continue
+        for q in items:
+            if (10001 <= q['question_id'] <= 10045 and q['question_id'] not in used
+                    and q['outcome'] in topic['lesson']['outcomes']):
+                content['questions'][topic_id].append(deepcopy(q))
+    return content
+
+
 def migrate():
     """Install into a dedicated schema. Never overwrite an existing course."""
     with connect() as db, db.cursor() as cursor:
@@ -76,6 +90,13 @@ def migrate():
                 cursor.execute(statement)
         cursor.execute('SELECT COUNT(*) FROM curriculum_versions')
         if cursor.fetchone()[0]:
+            cursor.execute('SELECT content FROM curriculum_draft WHERE id=1 FOR UPDATE')
+            draft = curriculum(cursor.fetchone()[0])
+            original = deepcopy(draft)
+            add_module_questions(draft)
+            if draft != original:
+                cursor.execute('UPDATE curriculum_draft SET content=%s WHERE id=1', (json.dumps(draft),))
+            db.commit()
             return
         # Split only between INSERTs. Java snippets contain semicolons.
         for statement in re.split(r'(?m)(?=^INSERT INTO )', 'INSERT INTO topics'+inserts):
@@ -155,7 +176,9 @@ class SQLRepository:
         return scoped
 
     def _read_version(self, version):
-        return curriculum(self._one('SELECT content FROM curriculum_versions WHERE version=%s', version)['content'])
+        content = curriculum(self._one('SELECT content FROM curriculum_versions WHERE version=%s', version)['content'])
+        # Older enrollments keep their original lessons, exams and saved sessions.
+        return add_module_questions(content)
 
     def get_topics(self):
         topics = self._load(self.version)['topics']

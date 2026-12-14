@@ -33,6 +33,7 @@ def build(repo):
 
 
 @pytest.mark.parametrize('case', [
+    platform.test_module_rotation,
     platform.test_registration_login_logout_and_ownership,
     platform.test_adaptive_skips_placement_mastery,
     platform.test_traditional_final_opens_after_all_quizzes_even_without_mastery,
@@ -88,7 +89,7 @@ assert student.get('/api/topics/1').json['topic']['title'] == 'Classes and Objec
     assert reopened.get_student(sid)['diagnostic_completed']
     assert reopened.get_progress(sid) == database.get_progress(sid)
     assert reopened.get_assessment_session(payload['session_id'])['submitted']
-    assert len(reopened.get_question_bank()[1]) == 9
+    assert len(reopened.get_question_bank()[1]) == 14
     assert all(sum(b.get('h')=='More examples and review' for b in t['lesson']['blocks'])==1
                for t in reopened.get_topics())
     client = build(reopened).test_client()

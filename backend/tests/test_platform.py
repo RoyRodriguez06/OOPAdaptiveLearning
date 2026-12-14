@@ -305,7 +305,7 @@ def test_guided_lessons_do_not_change_assessment_history(app):
     teacher=instructor(app)
     draft=teacher.get('/api/admin/curriculum').json
     assert len(draft['topics'])==9
-    assert len(draft['questions'])==81
+    assert len(draft['questions'])==126
     history=f'/api/students/{sid}/attempts'
     for topic in draft['topics']:
         lesson=student.get(f"/api/topics/{topic['topic_id']}").json['topic']['lesson']
@@ -351,3 +351,29 @@ def test_invalid_lesson_media_is_rejected_without_changing_draft(app,updates):
     response=post(teacher,'/admin/topics/1',topic)
     assert response.status_code==400
     assert teacher.get('/api/admin/curriculum').json==before
+
+
+def test_module_rotation(app):
+    c = app.test_client()
+    sid = enroll(c, 'traditional')
+    submit(app, c, sid, 'diagnostic')
+    repo = app.extensions['repository']
+    for topic in range(1, 10):
+        bank = {q['question_id']: q for q in repo.get_questions(topic)}
+        assert len(bank) == 10
+        seen = set()
+        for _ in range(2):
+            quiz = start(c, sid, 'quiz', topic)
+            assert len(quiz['questions']) == 5
+            answers = {}
+            for q in quiz['questions']:
+                assert 'answer' not in q and q['question_id'] not in seen
+                seen.add(q['question_id'])
+                original = bank[q['question_id']]
+                correct = original['options'][original['answer']]
+                answers[str(q['question_id'])] = next(k for k,v in q['options'].items() if v == correct)
+            token = quiz['session_id']
+            result = post(c, f'/students/{sid}/topics/{topic}/quiz',
+                          dict(answers=answers, session_id=token, request_id=token))
+            assert result.json['attempt']['score'] == 100
+        assert seen == set(bank)

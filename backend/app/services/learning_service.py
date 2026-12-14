@@ -176,6 +176,30 @@ class LearningService:
             raise APIError(409,'diagnostic_already_completed',
                            'Your baseline assessment is already recorded. Use module quizzes to demonstrate mastery.')
 
+    def _module_quiz(self, student_id, topic_id):
+        bank = self.repo.get_questions(topic_id)
+        if len(bank) <= 5:
+            return bank
+        # Use the least recently seen questions first. Refreshing a page
+        # doesn't count as completing an attempt.
+        last_seen = {}
+        for number, attempt in enumerate(self.repo.get_attempts_for_student(student_id)):
+            if attempt['kind'] == 'quiz' and attempt['topic_id'] == topic_id:
+                for qid in attempt.get('question_ids', []):
+                    last_seen[qid] = number
+        rng = secrets.SystemRandom()
+        rng.shuffle(bank)
+        bank.sort(key=lambda q: last_seen.get(q['question_id'], -1))
+        chosen = bank[:5]
+        rng.shuffle(chosen)
+        for q in chosen:
+            keys = list(q['options'])
+            rng.shuffle(keys)
+            labels = dict(zip(keys, 'ABCD'))
+            q['options'] = {labels[k]: q['options'][k] for k in keys}
+            q['answer'] = labels[q['answer']]
+        return chosen
+
     def begin_assessment(self,student_id,payload):
         if not isinstance(payload,dict) or set(payload)-{'kind','topic_id'} or payload.get('kind') not in ('diagnostic','quiz','final'):
             raise APIError(400,'invalid_request','Choose diagnostic, quiz, or final')
@@ -184,7 +208,7 @@ class LearningService:
         if kind!='quiz' and topic_id is not None:raise APIError(400,'invalid_request','Only quizzes have a topic ID')
         with self.repo.transaction(student_id):
             self._eligible(student_id,topic_id,kind=='final')
-            questions=self.repo.get_questions(topic_id) if kind=='quiz' else self.repo.get_assessment_questions(kind)
+            questions=self._module_quiz(student_id,topic_id) if kind=='quiz' else self.repo.get_assessment_questions(kind)
             token=secrets.token_urlsafe(24)
             self.repo.save_assessment_session(token,dict(student_id=student_id,kind=kind,topic_id=topic_id,
                         created_at=utc_now(),questions=questions,submitted=False))
@@ -237,7 +261,7 @@ class LearningService:
                 topic_results.append(dict(topic_id=i,state=p.state,passed=self._passed(scored),**scored))
             if kind=='diagnostic':self.repo.mark_diagnostic_completed(student_id)
             attempt=self.repo.add_attempt(student_id,dict(kind=kind,topic_id=topic_id,**result,topic_results=topic_results,
-                feedback=feedback,curriculum_version=student.get('curriculum_version',1),learning_mode=student.get('learning_mode','adaptive')))
+                feedback=feedback,question_ids=[q['question_id'] for q in questions],curriculum_version=student.get('curriculum_version',1),learning_mode=student.get('learning_mode','adaptive')))
             self.repo.add_event(student_id,'assessment_submitted',topic_id,attempt_id=attempt['attempt_id'])
             if session_record:
                 session_record['submitted']=True
