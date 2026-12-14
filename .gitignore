@@ -10,3 +10,4 @@ artifacts/
 
 .env.mysql
 /roy updates.zip
+.env.relay

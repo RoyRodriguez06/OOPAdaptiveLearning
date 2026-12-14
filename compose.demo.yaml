@@ -1,0 +1,10 @@
+services:
+  link:
+    image: python:3.13-slim
+    depends_on:
+      - web
+    restart: unless-stopped
+    env_file: .env.relay
+    volumes:
+      - ./backend/demo_link.py:/demo_link.py:ro
+    command: ["python","/demo_link.py"]

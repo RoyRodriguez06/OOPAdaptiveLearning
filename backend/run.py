@@ -12,5 +12,9 @@ if os.getenv('MYSQL_HOST'):
     repository = SQLRepository()
 
 app = create_app(repository=repository)
+if os.getenv('DEMO_RELAY_KEY') and repository is None:
+    from demo_relay import install
+    install(app)
+
 if __name__ == '__main__':
     app.run(host=os.getenv('HOST','127.0.0.1'),port=int(os.getenv('PORT','5000')),debug=False)
