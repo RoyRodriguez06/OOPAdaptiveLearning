@@ -82,7 +82,7 @@ See [Completion checklist](docs/PROPOSAL.md), [API](backend/docs/API.md), and [S
 
 Provide the SQL dialect, DDL, migrations, private content seeds, connection environment variables and an implementation of the expanded Repository protocol. It now includes accounts, immutable curricula/drafts, progress, attempts, events, assessment sessions and idempotent submission receipts. Wire the adapter in `run.py`; routes and learning logic must not need rewriting. Run the full suite and add SQL restart, concurrency, uniqueness, isolation and migration tests.
 
-## Render deployment preparation — not deployed by this change
+## Render preview deployment
 
 Keep the repository root as Render's root directory:
 
@@ -96,4 +96,4 @@ Keep the repository root as Render's root directory:
 
 Render supplies PORT and RENDER=true; cookies are Secure on Render and production, HttpOnly and SameSite=Lax. Store secrets through hosting settings, not source. Sessions expire after eight hours; restart clears accounts even if the signing key is unchanged, and incarnation checks invalidate stale sessions.
 
-Before real student use: connect/test SQL, configure durable secrets and instructor enrollment, approve content and assessment validity, choose retention/consent arrangements, and implement operational monitoring/backups plus shared rate limiting when scaling. Password recovery/email verification are not implemented. Switching APP_ENV alone is not a production-readiness assessment. No Render settings, deployment, DNS or root domain changes are included here.
+Before real student use: connect/test SQL, configure durable secrets and instructor enrollment, approve content and assessment validity, choose retention/consent arrangements, and implement operational monitoring/backups plus shared rate limiting when scaling. Password recovery/email verification are not implemented. Switching APP_ENV alone is not a production-readiness assessment. The root render.yaml defines adoption of the existing free preview service, with automatic deployment disabled and platform-generated secrets. Review and approve the Render plan before applying it. Domain and unrelated DNS changes are outside this configuration.
