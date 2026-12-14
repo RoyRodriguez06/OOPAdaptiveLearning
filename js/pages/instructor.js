@@ -14,11 +14,39 @@
   function renderComparison(version){
     const groups=report.groups.filter(g=>String(g.curriculum_version)===String(version));
     const row=(label,field,suffix='')=>`<tr><th scope="row">${label}</th>${['traditional','adaptive'].map(mode=>`<td>${value(groups.find(g=>g.learning_mode===mode)?.[field],suffix)}</td>`).join('')}</tr>`;
-    $('comparison-detail').innerHTML=`<div class="grid cols-2"><section class="card"><h2>Learning outcomes</h2><div class="table-wrap"><table><thead><tr><th>Metric</th><th>Traditional</th><th>Adaptive</th></tr></thead><tbody>${row('Enrolled','enrolled')}${row('Finished final','finished')}${row('Completion rate (all enrolled)','completion_rate','%')}${row('Paired baseline/final records','paired')}${row('Mean baseline score (paired)','mean_baseline','%')}${row('Mean final score (paired)','mean_final','%')}${row('Mean score change (paired)','mean_gain',' pp')}${row('Mean quiz attempts (all enrolled)','mean_quiz_attempts')}${row('Mean mastered topics (all enrolled)','mean_mastered')}${row('Mean topics credited at baseline (all enrolled)','mean_skipped')}${row('Mean estimated active time (all enrolled)','mean_active_minutes',' min')}${row('Mean elapsed baseline-to-final (paired)','mean_elapsed_minutes',' min')}</tbody></table></div></section><section class="card"><h2>Final assessment completion</h2>${groups.map(g=>`<div class="chart-row ${g.learning_mode}"><span>${g.learning_mode==='adaptive'?'Adaptive':'Traditional'}</span><div class="progress"><span style="width:${g.completion_rate||0}%"></span></div><strong>${value(g.completion_rate,'%')}</strong></div>`).join('')}<p class="hint">Progress bars show completion, not evidence that one method teaches better. A dash means no qualifying data.</p><h3>Interpretation notes</h3><p>${esc(report.methodology)}</p></section></div>`;
+    $('comparison-detail').innerHTML=`<div class="grid cols-2">
+      <section class="card"><h2>All enrolled students</h2>
+        <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Traditional</th><th>Adaptive</th></tr></thead><tbody>
+          ${row('Students enrolled','enrolled')}
+          ${row('Completed the final assessment','finished')}
+          ${row('Completion rate','completion_rate','%')}
+          ${row('Average quiz attempts','mean_quiz_attempts')}
+          ${row('Average topics mastered','mean_mastered')}
+          ${row('Average topics skipped after placement','mean_skipped')}
+          ${row('Average active time','mean_active_minutes',' min')}
+        </tbody></table></div>
+        <p class="hint">Active time is estimated from student activity. A dash means no data is available yet.</p>
+      </section>
+      <section class="card"><h2>Score comparison</h2>
+        <p>These averages include only students who completed both the placement exam and the final assessment. Each student’s first final score counts.</p>
+        <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Traditional</th><th>Adaptive</th></tr></thead><tbody>
+          ${row('Students who completed both exams','paired')}
+          ${row('Average placement score','mean_baseline','%')}
+          ${row('Average final score','mean_final','%')}
+          ${row('Average score change','mean_gain',' points')}
+          ${row('Average time between exams','mean_elapsed_minutes',' min')}
+        </tbody></table></div>
+        <p class="hint">A rise from 60% to 80% is a gain of 20 percentage points. Time between exams includes breaks.</p>
+      </section>
+    </div>
+    <section class="card"><h2>Final assessment completion</h2>
+      ${groups.map(g=>`<div class="chart-row ${g.learning_mode}"><span>${g.learning_mode==='adaptive'?'Adaptive':'Traditional'}</span><div class="progress"><span style="width:${g.completion_rate||0}%"></span></div><strong>${value(g.completion_rate,'%')}</strong></div>`).join('')}
+    </section>`;
+
   }
   async function comparison(){
     report=await StudentApi.request('/admin/comparison');$('title').textContent='Traditional vs. adaptive';
-    $('content').innerHTML=`<div class="card"><div class="card-head"><h2>Compare like with like</h2><a class="btn secondary" href="/api/admin/comparison.csv">Export results</a></div><p>Compare students who studied the same course content. Students choose their own learning path; the results describe these groups.</p><div${report.versions.length<2?' hidden':''}><label for="version-filter">Course group</label><select id="version-filter">${report.versions.map((v,i)=>option(v,v===curriculum.version?'Current course':`Earlier course group ${i+1}`,v===curriculum.version)).join('')}</select></div></div><div id="comparison-detail"></div>`;
+    $('content').innerHTML=`<div class="card"><div class="card-head"><h2>Learning paths</h2><a class="btn secondary" href="/api/admin/comparison.csv">Export results</a></div><p>Students chose their own learning path. Differences in scores alone can’t tell us which approach caused better results.</p><div${report.versions.length<2?' hidden':''}><label for="version-filter">Course group</label><select id="version-filter">${report.versions.map((v,i)=>option(v,v===curriculum.version?'Current course':`Earlier course group ${i+1}`,v===curriculum.version)).join('')}</select></div></div><div id="comparison-detail"></div>`;
     $('version-filter').onchange=()=>renderComparison($('version-filter').value);renderComparison($('version-filter').value);
   }
   async function students(){
