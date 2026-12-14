@@ -59,7 +59,7 @@ window.StudentUI = (() => {
           <ul class="side-list">${subjects}</ul>
           <div class="sidebar-label">ASSESSMENTS & PROGRESS</div>
           <ul class="side-list">
-            <li><a href="diagnostic.html">Baseline assessment</a></li>
+            <li><a href="diagnostic.html">${student.diagnostic_completed?"Baseline results":"Baseline assessment"}</a></li>
             ${dashboard.final_unlocked ? '<li><a href="diagnostic.html?kind=post">Final assessment</a></li>' : ""}
             <li><a href="progress.html">Progress</a></li>
           </ul>

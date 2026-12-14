@@ -82,7 +82,8 @@ def test_completion_and_monotonic_mastery(client):
     assert r.json['progress'][0]['state']=='mastered'
     assert r.json['progress'][0]['best_score']==100
     assert r.json['progress'][0]['latest_score']==0
-    assert diagnose(client,s,WRONG).json['recommendation']['action']=='completed'
+    assert diagnose(client,s,WRONG).json['error']['code']=='diagnostic_already_completed'
+    assert client.get(f'/api/students/{s}/dashboard').json['recommendation']['action']=='completed'
 
 def test_exact_80_percent():
     repo=MemoryRepository(topics={1:dict(title='Test',description='Test',prerequisites=[],lesson={})},

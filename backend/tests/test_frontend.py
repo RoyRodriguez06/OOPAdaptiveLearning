@@ -33,7 +33,10 @@ def test_final_is_scored_and_saved_without_rewriting_mastery():
     assert client.post(f'{root}/final', json={'answers': correct}).status_code == 403
     assert client.post(f'{root}/diagnostic', json={'answers': wrong}).status_code == 200
     assert client.post(f'{root}/final', json={'answers': correct}).json['error']['code'] == 'final_locked'
-    assert client.post(f'{root}/diagnostic', json={'answers': correct}).status_code == 200
+    assert client.post(f'{root}/diagnostic', json={'answers': correct}).json['error']['code'] == 'diagnostic_already_completed'
+    for topic_id in (1, 2, 3):
+        topic_answers = {key: answer for key, answer in correct.items() if int(key) // 100 == topic_id}
+        assert client.post(f'{root}/topics/{topic_id}/quiz', json={'answers': topic_answers}).status_code == 200
     dashboard = client.get(f'{root}/dashboard')
     assert dashboard.json['final_unlocked'] is True
     assert dashboard.headers['Cache-Control'] == 'no-store'
@@ -45,7 +48,7 @@ def test_final_is_scored_and_saved_without_rewriting_mastery():
     assert (attempt['kind'], attempt['score'], attempt['topic_id']) == ('final', 0, None)
     assert all(result['passed'] is False and result['state'] == 'mastered' for result in attempt['topic_results'])
     history = client.get(f'{root}/attempts')
-    assert [item['kind'] for item in history.json['attempts']] == ['diagnostic', 'diagnostic', 'final']
+    assert [item['kind'] for item in history.json['attempts']] == ['diagnostic', 'quiz', 'quiz', 'quiz', 'final']
     assert history.json['attempts'][-1] == attempt
     assert b'"answer"' not in history.data and b'"answers"' not in history.data
 

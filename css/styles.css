@@ -761,3 +761,12 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   .resource-links small { display: block; }
   #return-review { font-size: .75rem; padding: 8px 0; }
 }
+
+
+/* Quiz-first shortcuts apply only to modules already available to the learner. */
+.path-actions { display:flex; flex-direction:column; align-items:flex-end; gap:10px; flex-shrink:0; max-width:230px; }
+.quiz-shortcut { font-size:.78rem; text-align:right; line-height:1.5; }
+@media(max-width:700px) {
+  .path-actions { margin-left:48px; align-items:flex-start; max-width:calc(100% - 48px); }
+  .quiz-shortcut { text-align:left; }
+}

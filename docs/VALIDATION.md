@@ -1,5 +1,13 @@
 # Validation record
 
+## One-time baseline and quiz-first progression
+
+- 91 pytest tests passed, including one-time baseline enforcement in both paths, exact request replays, stale sessions, two concurrent baseline submissions, and direct quiz-first mastery without a lesson activity event.
+- Chromium walkthrough verified that revisiting or refreshing a completed baseline opens the saved result, a second open tab cannot create another baseline result, an adaptive student can master the first topic directly with an 80% quiz score, locked topics have no quiz shortcut, and the traditional fixed sequence remains.
+- Dashboard quiz shortcuts fit a 390px viewport. No uncaught browser JavaScript errors occurred.
+- Instructor CSV button renamed to “Export results”; export fields and privacy behavior are unchanged.
+- This change set is prepared separately from the live deployment; publishing it restarts the temporary-memory service.
+
 ## Guided lesson rebuild
 
 - 86 pytest tests passed. The suite covers policy, access, assessment receipt idempotency, publication, resource and practice round trips, and rejection of malformed practice without changing the draft.
