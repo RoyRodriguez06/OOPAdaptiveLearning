@@ -18,7 +18,7 @@
   }
   async function comparison(){
     report=await StudentApi.request('/admin/comparison');$('title').textContent='Traditional vs. adaptive';
-    $('content').innerHTML=`<div class="card"><div class="card-head"><h2>Compare like with like</h2><a class="btn secondary" href="/api/admin/comparison.csv">Export de-identified CSV</a></div><p>Compare students who studied the same course content. Students choose their own learning path; the results describe these groups.</p><div${report.versions.length<2?' hidden':''}><label for="version-filter">Course group</label><select id="version-filter">${report.versions.map((v,i)=>option(v,v===curriculum.version?'Current course':`Earlier course group ${i+1}`,v===curriculum.version)).join('')}</select></div></div><div id="comparison-detail"></div>`;
+    $('content').innerHTML=`<div class="card"><div class="card-head"><h2>Compare like with like</h2><a class="btn secondary" href="/api/admin/comparison.csv">Export results</a></div><p>Compare students who studied the same course content. Students choose their own learning path; the results describe these groups.</p><div${report.versions.length<2?' hidden':''}><label for="version-filter">Course group</label><select id="version-filter">${report.versions.map((v,i)=>option(v,v===curriculum.version?'Current course':`Earlier course group ${i+1}`,v===curriculum.version)).join('')}</select></div></div><div id="comparison-detail"></div>`;
     $('version-filter').onchange=()=>renderComparison($('version-filter').value);renderComparison($('version-filter').value);
   }
   async function students(){

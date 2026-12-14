@@ -172,6 +172,9 @@ class LearningService:
                                {'missing_topic_ids':topic['prerequisites']})
         elif final and not self._final_unlocked(student,self._progress(student_id)):
             raise APIError(403,'final_locked','Complete your learning path before taking the final assessment')
+        elif not final and student['diagnostic_completed']:
+            raise APIError(409,'diagnostic_already_completed',
+                           'Your baseline assessment is already recorded. Use module quizzes to demonstrate mastery.')
 
     def begin_assessment(self,student_id,payload):
         if not isinstance(payload,dict) or set(payload)-{'kind','topic_id'} or payload.get('kind') not in ('diagnostic','quiz','final'):

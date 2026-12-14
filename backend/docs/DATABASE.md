@@ -69,3 +69,10 @@ A lesson snapshot must preserve these existing API fields through every save/rea
 The instructor editor accepts reading links and a video without source-code changes. Published resources belong to the student's curriculum version, just like the questions; replacing a live URL's external content is outside the app's version control. Test resource preservation, valid/invalid URLs, publishing, and old-enrollment isolation in the SQL adapter. Do not put database credentials or answer keys in student-facing resource fields.
 
 When authoring in `backend/app/data/curriculum.json`, use one `h` block per section, keep explanatory blocks short, and label code either `Runnable Java · Filename.java` or `Java snippet · context`. Put a separate `output` block immediately after a runnable example. Practice feedback should explain the mistake each distractor represents; hints should give a next step without simply naming the answer. Existing practice can also be edited as JSON in the instructor topic editor. Preserve outcomes and IDs unless intentionally revising the matched assessments. For persistent storage, publish changes as a new snapshot, never reseed an existing enrolled version in place.
+
+
+## One-time baseline and quiz-first progression
+
+Baseline completion is one-time per enrollment for both paths. Enforce the completed check and submission in the same student-scoped transaction. Different baseline sessions opened concurrently must not create two completed attempts. Exact receipt replays must succeed without a second write; check the receipt before the completion guard. Persist this policy across process restarts in the SQL adapter. Existing legacy histories may retain earlier baseline records; reporting continues to use the first baseline.
+
+Module quizzes do not require a lesson-activity event. Prerequisite eligibility is still mandatory. Passing an eligible module's quiz can establish adaptive mastery without reading its lesson; traditional progression remains in its existing fixed order.

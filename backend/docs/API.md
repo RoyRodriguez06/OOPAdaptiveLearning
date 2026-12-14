@@ -49,7 +49,7 @@ Recommendation: `{action:"take_diagnostic"|"start_topic"|"review"|"completed",to
 
 ## Assessment lifecycle
 
-`POST /students/{id}/assessments` with `{kind:"diagnostic"|"quiz"|"final",topic_id?:integer}`. Only quiz uses topic_id. Returns 201 `{session_id,questions:[Question],expires_in_seconds:7200}` after eligibility checks. Session stores the private versioned question set server-side.
+`POST /students/{id}/assessments` with `{kind:"diagnostic"|"quiz"|"final",topic_id?:integer}`. Only quiz uses topic_id. Returns 201 `{session_id,questions:[Question],expires_in_seconds:7200}` after eligibility checks. Session stores the private versioned question set server-side. Baseline/diagnostic submission is one-time per enrollment in both learning modes. After it is recorded, starting or submitting another diagnostic returns 409 `diagnostic_already_completed`. This includes a second session opened before the first submission. An exact retry of an accepted request ID still returns its original receipt. Unsubmitted or expired baseline sessions may be restarted before completion. Module quizzes remain available for eligible topics without requiring a lesson-reading event; adaptive mastery at 80% can satisfy a module directly.
 
 Then POST to the matching endpoint:
 
