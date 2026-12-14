@@ -1,65 +1,65 @@
-# OOP Adaptive Learning: Frontend
+# OOP Adaptive Learning
 
-This is the website part of our senior project. It helps students learn Object-Oriented Programming (in Java) at their own pace.
+Senior Project II: learn Java object-oriented programming through a placement exam, lessons, quizzes, and an adaptive learning path. This repository is the integration home for the team’s HTML/CSS/JavaScript frontend and Flask JSON API.
 
-The idea is simple: a student takes a short placement test first. The site then skips what they already know and guides them through the rest, one topic at a time.
+**Working preview only.** Use test names and answers. A preview profile is not an account, a student ID is not authorization, and progress and attempts disappear when the server restarts. Do not use this preview with real student records.
 
-## How to open it
+## Run locally
 
-No install needed. Download the project and double-click `index.html`. It opens in your browser.
+From the repository root, use Python 3.11 or newer (tested with Python 3.13). No frontend package install or build is required.
 
-**Logging in (for now):**
-- Students: type any username and any password. A new name makes a new student.
-- Instructor: use the username `admin` with any password.
+```sh
+cd backend
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+APP_ENV=preview FRONTEND_ORIGINS= HOST=127.0.0.1 PORT=5050 .venv/bin/python run.py
+```
 
-Logins aren't real yet. They'll work properly once we connect the backend.
+Open `http://127.0.0.1:5050/`. The health endpoint is `http://127.0.0.1:5050/api/health`. Flask serves the team pages and the API on the same origin, so there is no frontend port or API URL to configure. Do not open the student HTML pages with `file://`. `backend/.env.example` is a reference for shell or PyCharm environment variables; the application does not load an `.env` file automatically. In PyCharm use `backend/.venv/bin/python`, script `backend/run.py`, working directory `backend`, and the same four environment variables.
 
-## What a student can do
+## Test
 
-1. **Take a placement test.** Any topic they get fully right gets skipped.
-2. **See what to study next** on their dashboard.
-3. **Read a short lesson** for each topic, with a Java example.
-4. **Take a quiz.** 80% or higher counts as passing that topic.
-5. **Get feedback.** They see which answers were wrong and why.
-6. **Track their progress**, including a map of how the topics connect.
+```sh
+# From the repository root
+(cd backend && .venv/bin/python -m pytest -q)
+for file in js/*.js js/pages/*.js; do node --check "$file" || exit; done
+```
 
-If a student fails a quiz, the site tells them to review and try again. If they fail it twice, it sends them back to the earlier topic it builds on.
+Node is optional and only used for syntax checks. With the server running, create a test profile, complete all placement questions, open the recommended lesson, submit its quiz, and check Progress and Attempt History. Refresh a results page to confirm it shows the same saved attempt. Open a locked topic quiz and the final assessment directly to check both gates. At a narrow viewport, check the sidebar, lesson code blocks, and progress tables.
 
-## What the instructor can do
+## What is integrated
 
-- Add or edit topics
-- Decide which topics must be finished before others unlock
-- Write learning goals for each topic
-- Add, edit or remove quiz questions
-- See every student's progress and download it as a spreadsheet (CSV)
-- Change the passing score
-- Switch students between the **adaptive** path and a **normal fixed-order** path. This lets us compare the two for our evaluation next semester.
+- The student pages keep the team’s layout, colors, topic sidebar, step-by-step placement exam, Java code examples, prerequisite map, and lesson video support. The preview seeds Classes and Objects, Constructors, and Encapsulation, in that dependency order.
+- Flask validates answers and owns scoring, mastery, prerequisites, recommendations, and history. The final assessment opens after mastery of all topics; it records a separate attempt without changing mastery or topic scores.
+- `js/student-api.js` uses relative `/api` URLs. The browser remembers one current preview profile and checks it against the server before reuse. It doesn’t store grades, answers, or passwords. Starting another profile replaces that browser’s selection, not the existing server record.
+- The instructor prototype, alternate path mode, ordering questions, and extra curriculum remain team source for future work. Flask does **not** serve the old instructor pages, mocked API, browser grading code, or answer-bank scripts. Per-question answer review and pretend logins are not part of the integrated student UI. Do not deploy this repository as a generic static site.
 
-## The 9 topics
-
-Classes & Objects → Constructors → Encapsulation → Methods & Overloading → Inheritance → Polymorphism → Abstract Classes & Interfaces → Exceptions → Collections
-
-## How the files are organized
-
-| File / folder | What it is |
+| Location | Purpose |
 |---|---|
-| `index.html` and the other `.html` files | One file per page |
-| `css/styles.css` | All the colors and styling |
-| `js/data.js` | The course content: topics, lessons and questions |
-| `js/adaptive.js` | The rules that decide what a student should do next |
-| `js/api.js` | Where data is saved and loaded |
-| `js/ui.js` | Pieces shared by every page, like the menu and sidebar |
-| `js/pages/` | The code for each individual page |
+| Root student `.html` files, `css/styles.css`, `js/pages/` | Team pages, design, and page controllers |
+| `js/student-api.js`, `js/student-ui.js`, `js/assessment.js` | HTTP client, shared shell, answer form |
+| `backend/app/routes/`, `backend/app/services/` | Flask HTTP routes and adaptive decisions |
+| `backend/app/repositories/`, `backend/app/models/` | Storage contract, memory preview, SQL seam and progress model |
+| `backend/app/data/` | Preview-only curriculum, lesson content, and private server-side scoring data |
+| `backend/tests/`, `backend/docs/` | Regression tests, [API](backend/docs/API.md), and [SQL integration contract](backend/docs/DATABASE.md) |
 
-## Notes for the backend
+## What the team supplies next
 
-Right now everything is saved in the browser, so it's just for testing. Each person's data stays on their own computer.
+- **SQL teammate:** provide the schema and migrations, driver, connection settings, private seed/mapping, and a `SQLRepository` implementation with integration tests. Follow the [repository contract](backend/docs/DATABASE.md), including per-student concurrency and atomic attempt/progress updates. No SQL dialect or final schema has been selected here.
+- **Frontend teammate:** review the integrated screens and approve the next curriculum content, video links, instructor workflows, and desired question formats. Wire new screens to the [API contract](backend/docs/API.md); keep official scores and state changes on the server. The instructor UI needs authenticated admin APIs, not the local prototype stores.
+- **Backend and team:** agree on student/instructor authentication, authorization on every student and management route, assessment versioning, and secure handling of real question keys and student data. Add rate limits and the operational controls required for public use. The starter answer data and test fixtures are for preview, not a private production assessment bank.
 
-To connect our Python + SQL backend, only `js/api.js` needs to change. Every function in that file has a comment showing which backend URL it should call. The pages themselves don't need to be touched.
+## Render preview deployment (instructions only)
 
-## Still to do
+Keep the repository root as the Render root directory, because Flask reads the team HTML, CSS, and scripts alongside `backend/`.
 
-- Real login and Google sign-in
-- Attaching real videos to lessons
-- Connecting to the backend and database
+| Setting | Value |
+|---|---|
+| Build command | `pip install -r backend/requirements.txt` |
+| Start command | `gunicorn --chdir backend -c backend/gunicorn.conf.py run:app` |
+| Health check | `/api/health` |
+| Environment | `APP_ENV=preview`, `FRONTEND_ORIGINS=` (empty, same origin), Render-provided `PORT` |
+| Workers | 1, configured in `backend/gunicorn.conf.py`; memory state is process-local |
+
+Use a temporary preview and test-only profiles. Do not switch to multiple workers in memory mode. `APP_ENV=production` rejects memory storage; passing that guard alone will not make the app safe for real students. Before approving a deployment, verify the linked repository, branch, commands, environment, health check, and auto-deploy setting in Render. No Render service or DNS changes were made. Leave `learn.selinaki.com`, the root domain, and unrelated DNS records unchanged unless separately approved.
 

@@ -1,90 +1,36 @@
-// Quiz Results & Feedback Page. Also shows placement / final assessment results (?kind=).
-(async function () {
-  const { esc } = UI;
-  const kind = UI.param("kind"); // null → last topic quiz
-  const { user, course, main } = await UI.mountShell({ role: "student", narrow: true, context: "Results" });
-  const rec = await Api.getRecommendation();
-  const title = (id) => (Adaptive.topicById(course, id) || { title: id }).title;
-
-  if (kind === "diagnostic" || kind === "post") return renderAssessment();
-  return renderQuiz();
-
-  function renderQuiz() {
-    const r = user.lastResult;
-    if (!r) {
-      main.innerHTML = `<div class="card empty"><p>No quiz results yet.</p><a class="btn" href="dashboard.html">Back to dashboard</a></div>`;
-      return;
-    }
-    const threshold = course.settings.masteryThreshold;
-    const headline = r.passed ? "Topic mastered!" : r.pct >= threshold - 20 ? "Almost there" : "Let's review this one";
-    const message = r.passed
-      ? `You scored ${r.pct}%, at or above the ${threshold}% mastery threshold. ${esc(title(r.topicId))} is now marked as mastered.`
-      : `You scored ${r.pct}%. You need ${threshold}% to master ${esc(title(r.topicId))}. Check the explanations below, then follow the recommendation.`;
-
-    main.innerHTML = `
-      <div class="page-head"><h1>${esc(title(r.topicId))}: results</h1></div>
-      <section class="card">
-        <div class="result-hero">
-          ${UI.scoreRing(r.pct, r.passed)}
-          <div class="grow">
-            <span class="badge ${r.passed ? "pass" : "fail"}">${r.passed ? "Passed" : "Not yet"}</span>
-            <h2 style="margin-top:8px">${headline}</h2>
-            <p style="color:var(--muted);margin:0">${message}</p>
-            <p class="hint" style="margin-top:8px">${r.correct} of ${r.total} correct</p>
-          </div>
-        </div>
-      </section>
-      ${UI.recommendationCard(rec, course)}
-      <h2>Question review</h2>
-      ${r.review.map((item, i) => UI.reviewItem(item, i + 1)).join("")}
-      <div class="btn-row"><a class="btn secondary" href="dashboard.html">Back to dashboard</a></div>`;
-  }
-
-  function renderAssessment() {
-    const r = user[kind];
-    if (!r) { location.href = kind === "post" ? "diagnostic.html?kind=post" : "diagnostic.html"; return; }
-    const isPost = kind === "post";
-    const topics = Adaptive.sortedTopics(course);
-
-    const rows = topics.filter((t) => r.byTopic[t.id]).map((t) => {
-      const b = r.byTopic[t.id];
-      const skipped = (r.testedOut || []).includes(t.id);
-      let note = "Included in your path";
-      if (user.pathMode === "traditional" && !isPost) note = "Standard order";
-      if (skipped) note = '<span class="badge mastered">Skipped (already known)</span>';
-      if (isPost) {
-        const before = user.diagnostic && user.diagnostic.byTopic[t.id];
-        note = before ? `${before.correct}/${before.total} → ${b.correct}/${b.total}` : "—";
-      }
-      return `<tr><td>${esc(t.title)}</td><td class="num">${b.correct} / ${b.total}</td><td>${note}</td></tr>`;
-    }).join("");
-
-    const diff = isPost && user.diagnostic ? r.pct - user.diagnostic.pct : null;
-    const skippedCount = (r.testedOut || []).length;
-
-    main.innerHTML = `
-      <div class="page-head"><h1>${isPost ? "Final assessment" : "Placement exam"}: results</h1></div>
-      <section class="card">
-        <div class="result-hero">
-          ${UI.scoreRing(r.pct, r.pct >= course.settings.masteryThreshold)}
-          <div class="grow">
-            <h2>${isPost ? (diff >= 0 ? `+${diff} points since your placement exam` : `${diff} points since your placement exam`) : "Your starting point is set"}</h2>
-            <p style="color:var(--muted);margin:0">${isPost
-              ? `Placement exam: ${user.diagnostic.pct}% → Final assessment: ${r.pct}%.`
-              : skippedCount
-                ? `You already know ${skippedCount} topic${skippedCount === 1 ? "" : "s"}, so ${skippedCount === 1 ? "it's" : "they're"} marked as mastered and skipped in your path.`
-                : "Your learning path starts from the foundations."}</p>
-          </div>
-        </div>
-      </section>
-      ${UI.recommendationCard(rec, course)}
-      <section class="card">
-        <h2>By topic</h2>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Topic</th><th class="num">Correct</th><th>${isPost ? "Placement → Final" : "Result"}</th></tr></thead>
-          <tbody>${rows}</tbody></table></div>
-      </section>
-      ${r.review && r.review.length ? `<details class="card"><summary style="cursor:pointer;font-weight:600">Review every question</summary>
-        <div style="margin-top:16px">${r.review.map((item, i) => UI.reviewItem(item, i + 1)).join("")}</div></details>` : ""}`;
-  }
-})();
+StudentUI.page({ narrow: true, context: "Results" }, async ({ main, dashboard, view, history }) => {
+  const { esc, param, formatDate, message, statusBadge, scoreRing, recommendation } = StudentUI;
+  const attempts = await history();
+  const requested = param("attempt");
+  const legacyKind = { diagnostic: "diagnostic", post: "final" }[param("kind")] || "quiz";
+  const attempt = requested === null ? attempts.slice().reverse().find(item => item.kind === legacyKind)
+    : attempts.find(item => String(item.attempt_id) === requested);
+  if (!attempt) { main.innerHTML = message("No matching attempt was found for this preview profile."); return; }
+  const isQuiz = attempt.kind === "quiz";
+  const isFinal = attempt.kind === "final";
+  const label = isQuiz ? view.title(attempt.topic_id) : isFinal ? "Final assessment" : "Placement exam";
+  const quizResult = isQuiz ? attempt.topic_results.find(item => item.topic_id === attempt.topic_id) : null;
+  const prior = isFinal ? attempts.slice(0, attempts.indexOf(attempt)).reverse().find(item => item.kind === "diagnostic") : null;
+  const summary = quizResult
+    ? (quizResult.passed ? "Mastery threshold met." :
+      quizResult.state === "mastered" ? "This score was below the threshold, but your earlier mastery is retained." :
+        "Review the lesson and retry when you are ready.")
+    : isFinal ? (prior ? `Placement score: ${prior.score}%. Final score: ${attempt.score}%.` : "Your final assessment is recorded.")
+      : "Your topic results set your starting point.";
+  main.innerHTML = `
+    <div class="page-head"><h1>${esc(label)}: results</h1><p>${esc(formatDate(attempt.created_at))}</p></div>
+    <section class="card"><div class="result-hero">
+      ${scoreRing(attempt.score, quizResult?.passed === true)}
+      <div class="grow"><h2>${esc(summary)}</h2>
+        <p>${attempt.correct_count} of ${attempt.question_count} correct</p>
+        ${quizResult ? statusBadge(quizResult.state) : ""}</div></div></section>
+    ${recommendation(dashboard, view)}
+    <section class="card"><h2>By topic</h2><div class="table-wrap"><table>
+      <thead><tr><th>Topic</th><th class="num">Correct</th><th class="num">Score</th><th>Mastery at submission</th></tr></thead>
+      <tbody>${attempt.topic_results.map(item => `<tr><td>${esc(view.title(item.topic_id))}</td>
+        <td class="num">${item.correct_count} / ${item.question_count}</td><td class="num">${item.score}%</td>
+        <td>${statusBadge(item.state)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="hint">Assessment feedback is shown by topic. Individual answer keys are not published.</p></section>
+    <div class="btn-row"><a class="btn secondary" href="dashboard.html">Back to dashboard</a>
+      <a class="btn secondary" href="progress.html">Attempt history</a></div>`;
+});
