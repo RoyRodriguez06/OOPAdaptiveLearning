@@ -1,0 +1,16 @@
+**
+!backend/
+!backend/app/
+!backend/app/**
+!backend/requirements.txt
+!backend/run.py
+!backend/migrate.py
+!html/
+!html/**
+!css/
+!css/**
+!js/
+!js/**
+!favicon.svg
+**/__pycache__/
+**/.env*

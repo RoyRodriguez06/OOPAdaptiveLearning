@@ -1,0 +1,35 @@
+name: oop-learning
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: oop_adaptive_learning
+      MYSQL_USER: learning
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run python3 setup-local.py first}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Missing database configuration}
+    volumes:
+      - learning-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u learning oop_adaptive_learning -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  web:
+    build: .
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: oop_adaptive_learning
+      MYSQL_USER: learning
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY:?Missing signing key}
+      INSTRUCTOR_SETUP_CODE: ${INSTRUCTOR_SETUP_CODE}
+      APP_ENV: development
+      FRONTEND_ORIGINS: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LEARNING_PORT:-5059}:8000"
+    command: ["sh","-c","python migrate.py && exec gunicorn --bind 0.0.0.0:8000 run:app"]
+volumes:
+  learning-data:

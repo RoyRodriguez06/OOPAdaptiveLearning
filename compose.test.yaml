@@ -1,0 +1,25 @@
+services:
+  testdb:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -u root -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  checks:
+    build: .
+    depends_on:
+      testdb:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: testdb
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      RUN_MYSQL_TESTS: "1"
+    volumes:
+      - ./backend:/course/backend:ro
+    command: ["sh","-c","pip install -q -r requirements-dev.txt && python -m pytest -q -p no:cacheprovider --maxfail=3"]
