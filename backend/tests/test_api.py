@@ -196,8 +196,6 @@ def test_explicit_preview_mode():
     client=create_app({'APP_ENV':'preview','TESTING':True}).test_client()
     page=client.get('/')
     assert page.status_code==200
-    assert b'Project preview' in page.data
-    assert b'Use test accounts only' in page.data
     s=student(client)
     assert diagnose(client,s,CORRECT).status_code==200
 

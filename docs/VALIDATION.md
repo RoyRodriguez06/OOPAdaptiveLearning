@@ -1,5 +1,15 @@
 # Validation record
 
+## Guided lesson rebuild
+
+- 86 pytest tests passed. The suite covers policy, access, assessment receipt idempotency, publication, resource and practice round trips, and rejection of malformed practice without changing the draft.
+- All nine runnable examples compiled with `javac --release 11` and printed exactly the displayed output. A comparison against the repository baseline found no changes to the 81 official questions, learning outcomes, resources, or topic relationships.
+- Chromium walkthrough on an isolated localhost preview: at 390px, keyboard input selected answers, submitted a practice response, and opened its hint with no document overflow. At desktop width, the alias practice gave distinct feedback and revealed its worked solution without adding an attempt. Placement back/review preserved selections; a simulated connection failure retained answers and retry recorded one result. A low adaptive quiz score left the next lesson locked; a low traditional score advanced to Constructors. The final and instructor routes remained gated for the adaptive student.
+- Instructor browser flow rejected malformed practice JSON, saved reading and video metadata without losing practice, and published a new snapshot. The original learner kept the original reading; a new learner saw the new reading, video embed URL and external fallback link. Third-party video playback was not tested and teammate resources have not been added.
+- No SQL integration, deployment, or student learning-effectiveness study was run for the rebuild.
+
+## Earlier platform verification
+
 Local verification on December 13, 2026. These checks validate software behavior, not student learning effectiveness.
 
 - 68 pytest tests: original small-curriculum contract regressions plus full nine-topic session/role, policy, immutable-publication, evaluation, timing, rollback, session-expiry and duplicate-submission tests.

@@ -7,8 +7,8 @@
       "order": 1,
       "lesson": {
         "format": "plain_text",
-        "content": "A class describes a kind of thing. Fields hold each object\u2019s state; methods define behavior. A variable of a class type holds a reference to an object, not a copy of every field.",
-        "minutes": 8,
+        "content": "A museum needs a separate visitor count at each entrance. Use one class to describe the counters, then follow which counter each variable refers to.",
+        "minutes": 16,
         "outcomes": [
           "Distinguish a class from an object",
           "Create objects with new",
@@ -22,35 +22,120 @@
         ],
         "blocks": [
           {
-            "h": "The idea"
+            "h": "Start with two museum entrances"
           },
           {
-            "p": "A class describes a kind of thing. Fields hold each object\u2019s state; methods define behavior. A variable of a class type holds a reference to an object, not a copy of every field."
+            "p": "The museum wants to count visitors at the north and south doors. Both doors count the same way, but they must keep separate totals. Write one class, VisitCounter, to describe how a counter works. Make one object from it for each door. An object made from a class is also called an instance."
           },
           {
-            "h": "Read the code"
+            "h": "Describe the counter: state and behavior"
           },
           {
-            "code": "class Counter {\n    int value;\n    void increment() { value++; }\n}\nCounter first = new Counter();\nCounter second = new Counter();\nfirst.increment();\nSystem.out.println(first.value);  // 1\nSystem.out.println(second.value); // 0",
-            "label": "Classes.java"
+            "p": "A field is a variable declared inside the class that stores information. The field visits stores a whole number (int). Its current value is the counter\u2019s state. A method is a named action. admit() is the behavior that records one visitor."
           },
           {
-            "h": "Walk through it"
+            "code": "class VisitCounter {\n    int visits = 0;\n\n    void admit() {\n        visits = visits + 1;\n    }\n}",
+            "label": "Java snippet \u00b7 class definition"
           },
           {
-            "p": "Each new Counter has its own value. Assigning Counter alias = first creates another reference to the same object; alias.increment() also changes first.value."
+            "list": [
+              "class VisitCounter names the type. Braces mark what belongs inside the class.",
+              "int visits = 0; gives each object its own field, starting at zero.",
+              "void admit() names a method that returns no value (void) and takes no inputs (empty parentheses).",
+              "visits = visits + 1; reads the old value, adds one, then stores the result in the same object. The equals sign assigns a value; it does not ask whether two values are equal."
+            ]
           },
           {
-            "h": "Watch out for this"
+            "h": "Make two objects and trace a visit"
           },
           {
-            "tip": "Do not confuse declaring a reference with constructing an object. Counter c; does not call a constructor. A null reference cannot be used to access instance fields."
+            "p": "VisitCounter north declares a variable that can refer to a VisitCounter. new VisitCounter() creates an object. The full line stores a reference to that object in north. A reference lets Java find the object later. The dot in north.admit() tells Java which object should perform the action; parentheses call the method."
           },
           {
-            "h": "Try it yourself"
+            "p": "Save the full program below as MuseumDemo.java if you want to run it in your own Java environment. Java starts in main. For now, treat the main line as the program\u2019s entry point; System.out.println(...) prints one line."
           },
           {
-            "p": "Before the quiz, explain the example in your own words. Predict how one changed input would affect the result. Then trace the code again to check your reasoning."
+            "code": "class VisitCounter {\n    int visits = 0;\n\n    void admit() {\n        visits = visits + 1;\n    }\n}\n\npublic class MuseumDemo {\n    public static void main(String[] args) {\n        VisitCounter north = new VisitCounter();\n        VisitCounter south = new VisitCounter();\n        north.admit();\n        System.out.println(north.visits);\n        System.out.println(south.visits);\n    }\n}",
+            "label": "Runnable Java \u00b7 MuseumDemo.java"
+          },
+          {
+            "output": "1\n0"
+          },
+          {
+            "list": [
+              "First new: north \u2192 Counter A (visits = 0).",
+              "Second new: south \u2192 Counter B (visits = 0).",
+              "After north.admit(): A holds 1; B still holds 0. The dot in south.visits reads B\u2019s field."
+            ]
+          },
+          {
+            "practice": {
+              "prompt": "Predict both lines if you add south.admit(); twice just before the first print.",
+              "choices": [
+                {
+                  "text": "1, then 2",
+                  "feedback": "Only the object to the left of each dot changes."
+                },
+                {
+                  "text": "3, then 3",
+                  "feedback": "The class describes both counters, but visits is an instance field. There is no shared total."
+                },
+                {
+                  "text": "0, then 2",
+                  "feedback": "Calling south does not reset north. Its earlier update stays in Counter A."
+                }
+              ],
+              "correct": 0,
+              "hint": "Start just after north.admit(): north has 1, south has 0.",
+              "solution": "Track each dot separately: north was called once; south changes from 0 to 1 to 2. The lines print 1, then 2."
+            }
+          },
+          {
+            "h": "Trace two names for one object"
+          },
+          {
+            "p": "Now insert these lines after north.admit(); and before the first print, starting from the original program. The assignment has no new. It copies the reference, not the counter. A second name for the same object is called an alias."
+          },
+          {
+            "code": "VisitCounter backup = north;\nbackup.admit();",
+            "label": "Java snippet \u00b7 insert before the first print"
+          },
+          {
+            "list": [
+              "north and backup \u2192 Counter A. Both names reach the same visits field, which is now 2.",
+              "south \u2192 Counter B. It still has 0. The new output is 2, then 0."
+            ]
+          },
+          {
+            "practice": {
+              "prompt": "Change just the first line of the inserted snippet. Which line makes backup.admit() leave north at 1 and south at 0?",
+              "choices": [
+                {
+                  "text": "VisitCounter backup = north;",
+                  "feedback": "This keeps two names for A, so the next call changes north\u2019s count."
+                },
+                {
+                  "text": "VisitCounter backup = new VisitCounter();",
+                  "feedback": "This creates C. Changing C leaves both original counters alone."
+                },
+                {
+                  "text": "VisitCounter backup = south;",
+                  "feedback": "That would protect north, but backup would change south because both names would reach B."
+                }
+              ],
+              "correct": 1,
+              "hint": "Count the objects made by new, not the number of variable names.",
+              "solution": "Use VisitCounter backup = new VisitCounter();. It creates Counter C with visits = 0. The next line changes only C to 1; the original prints remain 1 and 0."
+            }
+          },
+          {
+            "tip": "VisitCounter counter; declares a local variable, but creates no object. Java does not let you read that local variable before an assignment."
+          },
+          {
+            "h": "Takeaway"
+          },
+          {
+            "p": "A class defines the fields and methods; an object holds its own instance state. Count evaluations of new to count objects here. When tracing a dot, follow the reference to the object it reaches. You\u2019ll use all three ideas on the topic quiz."
           }
         ]
       }
@@ -64,8 +149,8 @@
       "order": 2,
       "lesson": {
         "format": "plain_text",
-        "content": "A constructor runs as part of new. Its name matches the class and it has no return type. Parameters supply initial values. A class receives an implicit no-argument constructor only when no constructor is declared.",
-        "minutes": 8,
+        "content": "Use constructors to give reading logs useful starting values.",
+        "minutes": 11,
         "outcomes": [
           "Recognize constructor syntax",
           "Initialize fields with this",
@@ -79,35 +164,63 @@
         ],
         "blocks": [
           {
-            "h": "The idea"
+            "h": "Give every reading log a starting page count"
           },
           {
-            "p": "A constructor runs as part of new. Its name matches the class and it has no return type. Parameters supply initial values. A class receives an implicit no-argument constructor only when no constructor is declared."
+            "p": "One reader starts a book from page zero; another has already read 40 pages. A constructor sets the initial state when new creates each ReadingLog. It must have the class name and no return type, not even void. A parameter is a named input declared in the constructor; an argument is the value passed when you call it."
           },
           {
-            "h": "Read the code"
+            "h": "Set the field, then reuse that setup"
           },
           {
-            "code": "class Point {\n    int x;\n    Point() { this(0); }\n    Point(int x) { this.x = x; }\n}\nPoint origin = new Point();\nPoint other = new Point(7);\nSystem.out.println(other.x); // 7",
-            "label": "Constructors.java"
+            "p": "In ReadingLog(int pages), both the field and parameter are named pages. this means the object being created. In this.pages = pages;, the left side is its field and the right side is the input. ReadingLog() has no inputs; its this(0) delegates to the constructor that takes an int. The delegation goes first."
           },
           {
-            "h": "Walk through it"
+            "code": "class ReadingLog {\n    int pages;\n\n    ReadingLog(int pages) {\n        this.pages = pages;\n    }\n\n    ReadingLog() {\n        this(0);\n    }\n}\n\npublic class ReadingDemo {\n    public static void main(String[] args) {\n        ReadingLog newBook = new ReadingLog();\n        ReadingLog ongoing = new ReadingLog(40);\n        System.out.println(newBook.pages);\n        System.out.println(ongoing.pages);\n    }\n}",
+            "label": "Runnable Java \u00b7 ReadingDemo.java"
           },
           {
-            "p": "this.x refers to the field; x refers to the parameter. In this example, this(0) delegates initialization to the one-argument constructor."
+            "output": "0\n40"
           },
           {
-            "h": "Watch out for this"
+            "list": [
+              "The empty argument list selects ReadingLog(). It passes 0 to ReadingLog(int pages) on the same object.",
+              "The argument 40 selects ReadingLog(int pages) directly and sets only ongoing.pages."
+            ]
           },
           {
-            "tip": "Point(int x) { x = x; } assigns the parameter to itself. Adding void to Point makes it an ordinary method. If only Point(int x) exists, new Point() will not compile."
+            "h": "Change one constructor"
           },
           {
-            "h": "Try it yourself"
+            "tip": "Java provides an implicit no-argument constructor only if you declare no constructors. The no-argument ReadingLog() above is explicit, not the implicit default."
           },
           {
-            "p": "Before the quiz, explain the example in your own words. Predict how one changed input would affect the result. Then trace the code again to check your reasoning."
+            "practice": {
+              "prompt": "If you remove ReadingLog() but leave ReadingLog(int pages), what happens to new ReadingLog()?",
+              "choices": [
+                {
+                  "text": "It still starts the log at 0.",
+                  "feedback": "A field\u2019s default value does not supply a missing constructor."
+                },
+                {
+                  "text": "Java calls ReadingLog(int pages) with 0 automatically.",
+                  "feedback": "Java does not fill in omitted arguments."
+                },
+                {
+                  "text": "It does not compile because there is no matching constructor.",
+                  "feedback": "A declared constructor prevents Java from supplying the implicit default."
+                }
+              ],
+              "correct": 2,
+              "hint": "Look for a declared constructor that matches the empty argument list.",
+              "solution": "ReadingLog(int pages) needs one argument. To make the call valid, pass an int such as 0, or put the explicit no-argument constructor back."
+            }
+          },
+          {
+            "h": "Takeaway"
+          },
+          {
+            "p": "Match arguments to a constructor, use this.field when an input shadows a field, and use this(...) to delegate initialization. Check those decisions on the topic quiz."
           }
         ]
       }
@@ -122,8 +235,8 @@
       "order": 3,
       "lesson": {
         "format": "plain_text",
-        "content": "Encapsulation combines state and behavior while controlling access. Private fields prevent unrelated code from bypassing validation. Public methods describe valid operations; a setter is not required for every field.",
-        "minutes": 8,
+        "content": "Protect a prepaid card\u2019s balance by giving callers safe operations.",
+        "minutes": 11,
         "outcomes": [
           "Use public and private access",
           "Validate changes through methods",
@@ -137,35 +250,63 @@
         ],
         "blocks": [
           {
-            "h": "The idea"
+            "h": "Decide what callers should be allowed to do"
           },
           {
-            "p": "Encapsulation combines state and behavior while controlling access. Private fields prevent unrelated code from bypassing validation. Public methods describe valid operations; a setter is not required for every field."
+            "p": "A transit card can receive a positive top-up, but nobody should be able to set its balance to any number. Encapsulation means keeping state behind a controlled set of operations. private prevents code outside the class from accessing the field directly. A public method is available to callers."
           },
           {
-            "h": "Read the code"
+            "h": "Put the rule where the state changes"
           },
           {
-            "code": "class Account {\n    private int balance;\n    public int getBalance() { return balance; }\n    public void deposit(int amount) {\n        if (amount <= 0) throw new IllegalArgumentException();\n        balance += amount;\n    }\n}",
-            "label": "Encapsulation.java"
+            "p": "boolean means true or false. topUp returns false for bad input and exits before changing credits; for good input it adds the amount and returns true. balance() lets callers read the number without offering a way to replace it."
           },
           {
-            "h": "Walk through it"
+            "code": "class TransitCard {\n    private int credits = 0;\n\n    public boolean topUp(int amount) {\n        if (amount <= 0) {\n            return false;\n        }\n        credits = credits + amount;\n        return true;\n    }\n\n    public int balance() {\n        return credits;\n    }\n}\n\npublic class TransitDemo {\n    public static void main(String[] args) {\n        TransitCard card = new TransitCard();\n        System.out.println(card.topUp(5));\n        System.out.println(card.topUp(-2));\n        System.out.println(card.balance());\n    }\n}",
+            "label": "Runnable Java \u00b7 TransitDemo.java"
           },
           {
-            "p": "deposit accepts a positive change instead of allowing arbitrary replacement of balance. Callers can read the balance, but all changes pass through a rule."
+            "output": "true\nfalse\n5"
           },
           {
-            "h": "Watch out for this"
+            "list": [
+              "topUp(5) adds five and reports success.",
+              "topUp(-2) returns before the addition, so balance() still reads five."
+            ]
           },
           {
-            "tip": "A getter returning a mutable internal list can still expose state. Making a field private is useful only if the public methods also preserve its rules."
+            "h": "Check what escapes the class"
           },
           {
-            "h": "Try it yourself"
+            "p": "An unrestricted setter, such as setBalance(int value) that assigns credits = value, would bypass the top-up rule. A different leak can happen with mutable objects, which can change after creation. If a class keeps a mutable list of rides, returning that exact list gives callers a reference they can use to clear it, even when the field is private."
           },
           {
-            "p": "Before the quiz, explain the example in your own words. Predict how one changed input would affect the result. Then trace the code again to check your reasoning."
+            "practice": {
+              "prompt": "Which change lets a caller read the ride history without clearing the original list?",
+              "choices": [
+                {
+                  "text": "Make the rides field private but return it directly.",
+                  "feedback": "Private protects the field name, not the object reached through a returned reference."
+                },
+                {
+                  "text": "Return a copy of the list of ride names.",
+                  "feedback": "The caller receives a different list, so removing entries from it leaves the original list alone."
+                },
+                {
+                  "text": "Add a setter that accepts any new list.",
+                  "feedback": "That adds a way to overwrite the history rather than protecting it."
+                }
+              ],
+              "correct": 1,
+              "hint": "Think back to aliases: can the caller still reach the same object?",
+              "solution": "Return a separate list, for example new ArrayList<>(rides) when rides contains immutable strings. Clearing that new list does not affect the original. If the elements themselves were mutable, a shallow copy would still share those elements."
+            }
+          },
+          {
+            "h": "Takeaway"
+          },
+          {
+            "p": "Hide state, validate inputs before changing it, and watch for references that let changes bypass your rules. Apply that test to the topic quiz."
           }
         ]
       }
@@ -180,8 +321,8 @@
       "order": 4,
       "lesson": {
         "format": "plain_text",
-        "content": "Methods describe operations. A method signature includes its name and parameter types. Overloading gives the same name different parameter lists. Changing only the return type does not create a valid overload.",
-        "minutes": 8,
+        "content": "Write methods that accept inputs and return values, then trace how Java selects an overload.",
+        "minutes": 11,
         "outcomes": [
           "Call methods with arguments",
           "Use return values",
@@ -195,35 +336,60 @@
         ],
         "blocks": [
           {
-            "h": "The idea"
+            "h": "Choose inputs and an output"
           },
           {
-            "p": "Methods describe operations. A method signature includes its name and parameter types. Overloading gives the same name different parameter lists. Changing only the return type does not create a valid overload."
+            "p": "A print shop charges three cents per sheet. A method can receive a sheet count and return the price without printing it. In int price(int sheets), the first int is the return type; int sheets declares the parameter. When the caller writes price(4), 4 is the argument. return sends the computed value back to the caller."
           },
           {
-            "h": "Read the code"
+            "h": "Give different inputs the same method name"
           },
           {
-            "code": "class Calculator {\n    int add(int a, int b) { return a + b; }\n    double add(double a, double b) { return a + b; }\n}\nCalculator calc = new Calculator();\nint sum = calc.add(2, 3);\nSystem.out.println(sum); // 5",
-            "label": "Methods.java"
+            "p": "Overloading means declaring methods with the same name but different parameter lists. Here the second price takes one extra input: centsPerSheet. Java matches calls to the available parameter lists. The caller can store the result or pass it directly into another method."
           },
           {
-            "h": "Walk through it"
+            "code": "class PrintShop {\n    int price(int sheets) {\n        return sheets * 3;\n    }\n\n    int price(int sheets, int centsPerSheet) {\n        return sheets * centsPerSheet;\n    }\n}\n\npublic class PrintShopDemo {\n    public static void main(String[] args) {\n        PrintShop shop = new PrintShop();\n        int standard = shop.price(4);\n        System.out.println(standard);\n        System.out.println(shop.price(4, 5));\n    }\n}",
+            "label": "Runnable Java \u00b7 PrintShopDemo.java"
           },
           {
-            "p": "The compiler selects an overload from the argument types. The int call chooses the int method; 2.0 and 3.0 choose the double method. A returned value can be stored or used in another expression."
+            "output": "12\n20"
           },
           {
-            "h": "Watch out for this"
+            "list": [
+              "The one-argument call multiplies 4 by 3. Its result is assigned to standard before printing.",
+              "The two-argument call multiplies 4 by 5. Its result goes straight to println."
+            ]
           },
           {
-            "tip": "void methods do not produce a value to assign. Parameters are local variables; a return statement sends a result back to the caller, not to the console."
+            "h": "Choose a valid overload"
           },
           {
-            "h": "Try it yourself"
+            "practice": {
+              "prompt": "Which declaration can be added so shop.price(2.5) has a matching overload? Assume each candidate has a valid body.",
+              "choices": [
+                {
+                  "text": "double price(int sheets)",
+                  "feedback": "A return-type change alone does not differentiate overloads."
+                },
+                {
+                  "text": "int price(int pages)",
+                  "feedback": "Renaming a parameter does not change its type or its position."
+                },
+                {
+                  "text": "double price(double sheets)",
+                  "feedback": "This adds a matching single-double parameter list."
+                }
+              ],
+              "correct": 2,
+              "hint": "2.5 is a double. Look at the parameter list rather than the return type.",
+              "solution": "Use double price(double sheets). Its parameter type differs from int price(int sheets). The double argument matches it; the returned value can represent a fractional result."
+            }
           },
           {
-            "p": "Before the quiz, explain the example in your own words. Predict how one changed input would affect the result. Then trace the code again to check your reasoning."
+            "h": "Takeaway"
+          },
+          {
+            "p": "Use parameters to take inputs and return to pass a result back. Match overloads by the number, order and types of arguments, not by return type alone. Practice choosing and tracing calls on the topic quiz."
           }
         ]
       }
@@ -238,8 +404,8 @@
       "order": 5,
       "lesson": {
         "format": "plain_text",
-        "content": "Inheritance models an is-a relationship. A subclass extends one superclass and can reuse its accessible behavior. It does not gain permission to access a superclass\u2019s private fields directly. Constructors are not inherited.",
-        "minutes": 8,
+        "content": "Use inheritance when a more specific object really is a kind of the general object.",
+        "minutes": 11,
         "outcomes": [
           "Declare a subclass with extends",
           "Use inherited accessible behavior",
@@ -253,35 +419,61 @@
         ],
         "blocks": [
           {
-            "h": "The idea"
+            "h": "Start with an is-a relationship"
           },
           {
-            "p": "Inheritance models an is-a relationship. A subclass extends one superclass and can reuse its accessible behavior. It does not gain permission to access a superclass\u2019s private fields directly. Constructors are not inherited."
+            "p": "A trail sign is a kind of park sign. It should show its location like other signs, and it also needs a trail distance. extends declares that TrailSign is a subclass of ParkSign. ParkSign is its superclass. The subclass inherits accessible behavior; this avoids reimplementing the location method."
           },
           {
-            "h": "Read the code"
+            "h": "Initialize the superclass part first"
           },
           {
-            "code": "class Animal {\n    private String name;\n    Animal(String name) { this.name = name; }\n    String getName() { return name; }\n}\nclass Dog extends Animal {\n    Dog(String name) { super(name); }\n}\nDog dog = new Dog(\"Rex\");\nSystem.out.println(dog.getName()); // Rex",
-            "label": "Inheritance.java"
+            "p": "The superclass owns its private location field. The subclass cannot read it directly but can call the inherited locationText() method. Constructors are not inherited. TrailSign declares its own constructor and uses super(location) to call the superclass constructor first."
           },
           {
-            "h": "Walk through it"
+            "code": "class ParkSign {\n    private final String location;\n\n    ParkSign(String location) {\n        this.location = location;\n    }\n\n    public String locationText() {\n        return location;\n    }\n}\n\nclass TrailSign extends ParkSign {\n    private final int kilometers;\n\n    TrailSign(String location, int kilometers) {\n        super(location);\n        this.kilometers = kilometers;\n    }\n\n    public String routeText() {\n        return locationText() + \": \" + kilometers + \" km\";\n    }\n}\n\npublic class ParkDemo {\n    public static void main(String[] args) {\n        TrailSign sign = new TrailSign(\"North Loop\", 3);\n        System.out.println(sign.locationText());\n        System.out.println(sign.routeText());\n    }\n}",
+            "label": "Runnable Java \u00b7 ParkDemo.java"
           },
           {
-            "p": "A Dog is an Animal. super(name) initializes the Animal portion of the object. Dog can use getName rather than directly accessing the private name field."
+            "output": "North Loop\nNorth Loop: 3 km"
           },
           {
-            "h": "Watch out for this"
+            "list": [
+              "String holds text. final here means each field is assigned once, during construction.",
+              "super(location) stores the name in the ParkSign part of the same object. The TrailSign constructor sets the distance.",
+              "routeText() calls the inherited method and uses + to join text with the distance."
+            ]
           },
           {
-            "tip": "Use composition for a has-a relationship: a Car has an Engine, so Car should not extend Engine. Inheritance should preserve the meaning of the superclass contract."
+            "h": "Trace construction"
           },
           {
-            "h": "Try it yourself"
+            "practice": {
+              "prompt": "What happens if you delete super(location); without changing either constructor?",
+              "choices": [
+                {
+                  "text": "It does not compile: ParkSign has no no-argument constructor.",
+                  "feedback": "The subclass must supply a location to the available constructor."
+                },
+                {
+                  "text": "It compiles and uses an empty location.",
+                  "feedback": "Java does not invent an argument for the superclass constructor."
+                },
+                {
+                  "text": "TrailSign inherits ParkSign(String) automatically.",
+                  "feedback": "Subclasses inherit accessible methods, not constructors."
+                }
+              ],
+              "correct": 0,
+              "hint": "Without an explicit call, Java inserts a call to the no-argument superclass constructor.",
+              "solution": "ParkSign declares only ParkSign(String). The inserted super() cannot find a matching constructor. Restore super(location) so the superclass can initialize its field."
+            }
           },
           {
-            "p": "Before the quiz, explain the example in your own words. Predict how one changed input would affect the result. Then trace the code again to check your reasoning."
+            "h": "Takeaway"
+          },
+          {
+            "p": "Use extends for an is-a relationship, call superclass constructors explicitly when needed, and use accessible methods to work with private superclass state. Then take the topic quiz."
           }
         ]
       }
@@ -295,8 +487,8 @@
       "order": 6,
       "lesson": {
         "format": "plain_text",
-        "content": "Polymorphism lets code work with a general type while behavior depends on the actual object. An overridden instance method is chosen at runtime. Overloading, in contrast, is resolved from parameter types at compile time.",
-        "minutes": 8,
+        "content": "Trace what a reference lets you call and what an object actually does.",
+        "minutes": 12,
         "outcomes": [
           "Override instance methods",
           "Use superclass references for subclass objects",
@@ -310,35 +502,61 @@
         ],
         "blocks": [
           {
-            "h": "The idea"
+            "h": "One call, different behavior"
           },
           {
-            "p": "Polymorphism lets code work with a general type while behavior depends on the actual object. An overridden instance method is chosen at runtime. Overloading, in contrast, is resolved from parameter types at compile time."
+            "p": "Every station notice has a text() method, but a delay notice displays a different message. Overriding means a subclass supplies a new implementation of an inherited instance method. Keep the same name and parameter list. @Override asks the compiler to check that the method really overrides another one."
           },
           {
-            "h": "Read the code"
+            "h": "Trace the two stages of a call"
           },
           {
-            "code": "class Animal { String speak() { return \"sound\"; } }\nclass Dog extends Animal {\n    @Override String speak() { return \"woof\"; }\n}\nAnimal pet = new Dog();\nSystem.out.println(pet.speak()); // woof",
-            "label": "Polymorphism.java"
+            "p": "For notice.text(), the compiler checks the declared type Notice to see whether text() is available. At runtime, Java uses the implementation for the actual object. This is called dynamic dispatch."
           },
           {
-            "h": "Walk through it"
+            "code": "class Notice {\n    public String text() {\n        return \"Station update\";\n    }\n}\n\nclass DelayNotice extends Notice {\n    @Override\n    public String text() {\n        return \"Train delayed\";\n    }\n\n    public int delayMinutes() {\n        return 12;\n    }\n}\n\npublic class StationDemo {\n    public static void main(String[] args) {\n        Notice notice = new DelayNotice();\n        System.out.println(notice.text());\n        notice = new Notice();\n        System.out.println(notice.text());\n    }\n}",
+            "label": "Runnable Java \u00b7 StationDemo.java"
           },
           {
-            "p": "pet has declared type Animal and actual object type Dog. Calling the overridden speak method uses Dog\u2019s implementation. The reference type still controls which members are available at compile time."
+            "output": "Train delayed\nStation update"
           },
           {
-            "h": "Watch out for this"
+            "list": [
+              "Both calls are legal because Notice declares text().",
+              "The first reference points to a DelayNotice; the second points to a Notice. The variable\u2019s declared type never changes.",
+              "Adding text(int limit) would be overloading, not overriding text(). The compiler selects a parameter list before runtime dispatch."
+            ]
           },
           {
-            "tip": "A parent reference cannot call a subclass-only method without an appropriate cast and type check. Fields and static methods do not behave like overridden instance methods."
+            "h": "Test which calls are legal"
           },
           {
-            "h": "Try it yourself"
+            "practice": {
+              "prompt": "Just after the first assignment, what happens if you call notice.delayMinutes()?",
+              "choices": [
+                {
+                  "text": "It returns 12 because the object is a DelayNotice.",
+                  "feedback": "The object cannot make an unavailable method call legal."
+                },
+                {
+                  "text": "It does not compile because Notice has no delayMinutes().",
+                  "feedback": "The compiler checks the declared type first."
+                },
+                {
+                  "text": "It compiles but fails when the program runs.",
+                  "feedback": "The compiler rejects it before it ever runs."
+                }
+              ],
+              "correct": 1,
+              "hint": "Check what the compiler can see through the declared type Notice.",
+              "solution": "Notice does not declare delayMinutes(), so the call does not compile. Declare the variable as DelayNotice if this code needs that specific method."
+            }
           },
           {
-            "p": "Before the quiz, explain the example in your own words. Predict how one changed input would affect the result. Then trace the code again to check your reasoning."
+            "h": "Takeaway"
+          },
+          {
+            "p": "Check the reference type for available methods, then follow the actual object to choose the override. Use both steps on the topic quiz."
           }
         ]
       }
@@ -352,8 +570,8 @@
       "order": 7,
       "lesson": {
         "format": "plain_text",
-        "content": "An abstract class can contain state, constructors, concrete methods, and abstract methods. It cannot be instantiated directly. An interface defines a type contract that different classes can implement; one class can implement multiple interfaces.",
-        "minutes": 8,
+        "content": "Separate shared state from contracts different classes can fulfill.",
+        "minutes": 12,
         "outcomes": [
           "Recognize abstract classes",
           "Implement interface contracts",
@@ -367,35 +585,61 @@
         ],
         "blocks": [
           {
-            "h": "The idea"
+            "h": "Separate what is shared from what varies"
           },
           {
-            "p": "An abstract class can contain state, constructors, concrete methods, and abstract methods. It cannot be instantiated directly. An interface defines a type contract that different classes can implement; one class can implement multiple interfaces."
+            "p": "Museum exhibits all store a title, but each type makes its own label. An abstract class can hold shared state and behavior and declare an abstract method with no body. You cannot create an instance of the abstract class itself. A concrete (non-abstract) subclass must fill in any missing implementations."
           },
           {
-            "h": "Read the code"
+            "h": "Give the exhibit two contracts"
           },
           {
-            "code": "interface Drawable { void draw(); }\nabstract class Shape implements Drawable {\n    abstract double area();\n}\nclass Square extends Shape {\n    private final double side;\n    Square(double side) { this.side = side; }\n    double area() { return side * side; }\n    public void draw() { System.out.println(\"square\"); }\n}\nDrawable icon = new Square(3);\nicon.draw();",
-            "label": "Abstract.java"
+            "p": "An interface describes a capability. Labelled means callers can ask for a label; Openable means they can ask whether it is open. A class can extend one superclass and implement multiple interfaces. A method that fulfills these interface declarations must be public."
           },
           {
-            "h": "Walk through it"
+            "code": "interface Labelled {\n    String label();\n}\n\ninterface Openable {\n    boolean isOpen();\n}\n\nabstract class Exhibit {\n    private final String title;\n\n    Exhibit(String title) {\n        this.title = title;\n    }\n\n    String title() {\n        return title;\n    }\n\n    public abstract String label();\n}\n\nclass Gallery extends Exhibit implements Labelled, Openable {\n    Gallery(String title) {\n        super(title);\n    }\n\n    @Override\n    public String label() {\n        return \"Gallery: \" + title();\n    }\n\n    @Override\n    public boolean isOpen() {\n        return true;\n    }\n}\n\npublic class ExhibitDemo {\n    public static void main(String[] args) {\n        Gallery gallery = new Gallery(\"Prints\");\n        Labelled labelled = gallery;\n        Openable openable = gallery;\n        System.out.println(labelled.label());\n        System.out.println(openable.isOpen());\n    }\n}",
+            "label": "Runnable Java \u00b7 ExhibitDemo.java"
           },
           {
-            "p": "Square completes the required methods, so it can be instantiated. A Drawable reference expresses a drawing capability without exposing every detail of Square."
+            "output": "Gallery: Prints\ntrue"
           },
           {
-            "h": "Watch out for this"
+            "list": [
+              "super(title) initializes the Exhibit part of the Gallery. Gallery inherits title().",
+              "Gallery.label() fills in the abstract method and satisfies Labelled with the same implementation.",
+              "labelled and openable refer to the same Gallery through different contracts."
+            ]
           },
           {
-            "tip": "A concrete class must implement required abstract methods. Interface method implementations must have appropriate public access. Do not use new on an interface or abstract class directly."
+            "h": "Repair the implementation"
           },
           {
-            "h": "Try it yourself"
+            "practice": {
+              "prompt": "If Gallery omits isOpen(), which change keeps it concrete and satisfies Openable?",
+              "choices": [
+                {
+                  "text": "Add boolean isOpen() { return true; }.",
+                  "feedback": "Without public the method would have weaker access."
+                },
+                {
+                  "text": "Add public void isOpen() { }.",
+                  "feedback": "The return type must be boolean, not void."
+                },
+                {
+                  "text": "Add public boolean isOpen() { return true; }.",
+                  "feedback": "This fulfills the interface and leaves Gallery concrete."
+                }
+              ],
+              "correct": 2,
+              "hint": "The method must be public and return a boolean.",
+              "solution": "Add public boolean isOpen() { return true; }. Match the name, parameter list and result type, with public access."
+            }
           },
           {
-            "p": "Before the quiz, explain the example in your own words. Predict how one changed input would affect the result. Then trace the code again to check your reasoning."
+            "h": "Takeaway"
+          },
+          {
+            "p": "Use an abstract superclass for common implementation and state; use interfaces for capabilities callers can rely on. Practice distinguishing the two on the topic quiz."
           }
         ]
       }
@@ -409,8 +653,8 @@
       "order": 8,
       "lesson": {
         "format": "plain_text",
-        "content": "Exceptions interrupt normal execution. throw signals a particular failure; catch handles a compatible exception. Checked exceptions must be caught or declared with throws. finally is intended for cleanup; try-with-resources is useful for AutoCloseable resources.",
-        "minutes": 8,
+        "content": "Follow normal and exceptional paths and decide where to handle failures.",
+        "minutes": 12,
         "outcomes": [
           "Use try and catch",
           "Distinguish throwing from handling",
@@ -424,35 +668,68 @@
         ],
         "blocks": [
           {
-            "h": "The idea"
+            "h": "Raise a failure, then handle it"
           },
           {
-            "p": "Exceptions interrupt normal execution. throw signals a particular failure; catch handles a compatible exception. Checked exceptions must be caught or declared with throws. finally is intended for cleanup; try-with-resources is useful for AutoCloseable resources."
+            "p": "A ticket desk refuses a booking with fewer than one seat. throw stops the normal path and signals a failure. try marks code that may fail; catch handles a matching exception. IllegalArgumentException is unchecked, so Java does not require a catch or a throws declaration for it."
           },
           {
-            "h": "Read the code"
+            "h": "Trace success and failure"
           },
           {
-            "code": "try {\n    int value = Integer.parseInt(\"not a number\");\n    System.out.println(value);\n} catch (NumberFormatException error) {\n    System.out.println(\"Enter a whole number\");\n}",
-            "label": "Exceptions.java"
+            "code": "public class BookingDemo {\n    static void reserve(int seats) {\n        if (seats < 1) {\n            throw new IllegalArgumentException(\"Choose at least one seat.\");\n        }\n        System.out.println(\"Reserved: \" + seats);\n    }\n\n    public static void main(String[] args) {\n        reserve(2);\n        try {\n            reserve(0);\n            System.out.println(\"Booking saved\");\n        } catch (IllegalArgumentException problem) {\n            System.out.println(problem.getMessage());\n        }\n        System.out.println(\"Desk still open\");\n    }\n}",
+            "label": "Runnable Java \u00b7 BookingDemo.java"
           },
           {
-            "h": "Walk through it"
+            "output": "Reserved: 2\nChoose at least one seat.\nDesk still open"
           },
           {
-            "p": "Parsing fails, so execution jumps to the matching catch block. A useful handler either recovers, translates the failure, or reports it at an appropriate boundary."
+            "list": [
+              "reserve(2) prints and returns normally. static lets main call reserve without a BookingDemo object.",
+              "reserve(0) throws before printing. Java skips Booking saved. The matching catch receives problem; getMessage() reads its explanation.",
+              "After catch, execution continues. An empty catch would hide the reason the booking failed."
+            ]
           },
           {
-            "h": "Watch out for this"
+            "h": "Handle checked failures and release resources"
           },
           {
-            "tip": "An empty catch block silently hides a failure. Catch specific exceptions before general ones. A throws declaration documents propagation; it does not handle the exception itself."
+            "p": "IOException is a checked exception: Java requires the method to catch it or declare throws IOException so the caller can deal with it. Try-with-resources declares an open resource in parentheses. Java closes it when leaving the try, even if reading fails."
           },
           {
-            "h": "Try it yourself"
+            "code": "static String firstLine(java.nio.file.Path path)\n        throws java.io.IOException {\n    try (java.io.BufferedReader reader =\n             java.nio.file.Files.newBufferedReader(path)) {\n        return reader.readLine();\n    }\n}",
+            "label": "Java snippet \u00b7 method inside a class"
           },
           {
-            "p": "Before the quiz, explain the example in your own words. Predict how one changed input would affect the result. Then trace the code again to check your reasoning."
+            "p": "readLine() returns the first line, or null for an empty file. Closing the reader is automatic. The throws declaration lets a read failure reach the caller."
+          },
+          {
+            "practice": {
+              "prompt": "A caller can tell the user a file is unreadable. What should it do around firstLine(path)?",
+              "choices": [
+                {
+                  "text": "Ignore IOException; the resource statement handles it.",
+                  "feedback": "That statement closes the reader but does not absorb the failure."
+                },
+                {
+                  "text": "Catch IOException and report a useful failure.",
+                  "feedback": "This is where the caller can give the user a next step."
+                },
+                {
+                  "text": "Catch IOException and leave the catch empty.",
+                  "feedback": "That satisfies the compiler but hides the failure."
+                }
+              ],
+              "correct": 1,
+              "hint": "Closing the reader and explaining a failure are separate responsibilities.",
+              "solution": "Call firstLine(path) inside try and catch IOException where the message can be shown. Do not report success if catch runs."
+            }
+          },
+          {
+            "h": "Takeaway"
+          },
+          {
+            "p": "Follow the jump from throw to catch, catch or declare checked exceptions, and use try-with-resources for cleanup. Apply those rules on the topic quiz."
           }
         ]
       }
@@ -467,8 +744,8 @@
       "order": 9,
       "lesson": {
         "format": "plain_text",
-        "content": "Collections group objects. A List preserves an ordered sequence and permits duplicates. A Set represents uniqueness. A Map associates keys with values. Generic type parameters describe the expected types and help catch mistakes at compile time.",
-        "minutes": 8,
+        "content": "Pick a collection by what it must remember and how you retrieve it.",
+        "minutes": 12,
         "outcomes": [
           "Choose a collection by behavior",
           "Use generic element types",
@@ -482,35 +759,62 @@
         ],
         "blocks": [
           {
-            "h": "The idea"
+            "h": "Match the collection to the job"
           },
           {
-            "p": "Collections group objects. A List preserves an ordered sequence and permits duplicates. A Set represents uniqueness. A Map associates keys with values. Generic type parameters describe the expected types and help catch mistakes at compile time."
+            "p": "A trip organizer records each sign-in, counts unique names and looks up bus assignments. A List keeps sign-ins in order, including repeats. A Set keeps distinct values. A Map links a key to one value, so putting under an existing key replaces the old value."
           },
           {
-            "h": "Read the code"
+            "h": "Write the types and trace updates"
           },
           {
-            "code": "import java.util.*;\nList<String> names = new ArrayList<>();\nnames.add(\"Ada\");\nnames.add(\"Lin\");\nfor (String name : names) {\n    System.out.println(name);\n}\nMap<String, Integer> scores = new HashMap<>();\nscores.put(\"Ada\", 90);\nSystem.out.println(scores.get(\"Ada\")); // 90",
-            "label": "Collections.java"
+            "p": "The angle brackets give generic type arguments. List<String> holds text; Map<String, Integer> maps text keys to whole-number values. Integer is the object type used for int values in collections. Empty <> on the right lets Java infer the types."
           },
           {
-            "h": "Walk through it"
+            "code": "import java.util.ArrayList;\nimport java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.Set;\n\npublic class TripDemo {\n    public static void main(String[] args) {\n        List<String> arrivals = new ArrayList<>();\n        arrivals.add(\"Mina\");\n        arrivals.add(\"Lee\");\n        arrivals.add(\"Mina\");\n        Set<String> uniqueNames = new HashSet<>(arrivals);\n        Map<String, Integer> buses = new HashMap<>();\n        buses.put(\"Mina\", 1);\n        buses.put(\"Mina\", 2);\n\n        for (String arrival : arrivals) {\n            System.out.println(arrival);\n        }\n        System.out.println(uniqueNames.size());\n        System.out.println(buses.get(\"Mina\"));\n    }\n}",
+            "label": "Runnable Java \u00b7 TripDemo.java"
           },
           {
-            "p": "The List interface describes what operations callers use; ArrayList provides an implementation. A map key identifies a value. Inserting another value with the same key replaces the previous mapping."
+            "output": "Mina\nLee\nMina\n2\n2"
           },
           {
-            "h": "Watch out for this"
+            "list": [
+              "Imports name library types. ArrayList, HashSet and HashMap implement List, Set and Map.",
+              "The enhanced for loop visits each list entry in order, including the repeated Mina.",
+              "The set made from arrivals has two names. HashSet does not promise an iteration order.",
+              "The map has one entry: the second put changes Mina\u2019s bus from 1 to 2."
+            ]
           },
           {
-            "tip": "List<String> cannot accept an Integer. Collection indices start at zero. Do not structurally modify an ArrayList inside an enhanced for loop; use an appropriate iterator or collection operation."
+            "h": "Trace a change to each collection"
           },
           {
-            "h": "Try it yourself"
+            "practice": {
+              "prompt": "After the last put, add arrivals.add(\"Lee\"); and buses.put(\"Lee\", 2);. What are the sizes of arrivals, uniqueNames and buses, in that order?",
+              "choices": [
+                {
+                  "text": "4, 2, 2",
+                  "feedback": "The list gains an entry, the set is separate, and the map gains a key."
+                },
+                {
+                  "text": "2, 2, 1",
+                  "feedback": "A list keeps repeats. Equal map values do not merge different keys."
+                },
+                {
+                  "text": "4, 3, 2",
+                  "feedback": "The set does not track later list additions, and Lee was already in it."
+                }
+              ],
+              "correct": 0,
+              "hint": "The set was already constructed. Map keys can differ even if their values match.",
+              "solution": "arrivals grows to four entries. uniqueNames is a separate set with two names. Lee adds a second key to buses even though both values are 2."
+            }
           },
           {
-            "p": "Before the quiz, explain the example in your own words. Predict how one changed input would affect the result. Then trace the code again to check your reasoning."
+            "h": "Takeaway"
+          },
+          {
+            "p": "Choose a list for ordered entries, a set for uniqueness and a map for key lookup. Use those distinctions on the topic quiz."
           }
         ]
       }

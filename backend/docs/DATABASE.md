@@ -52,3 +52,20 @@ Provide a retention policy and safe cleanup job for expired sessions/receipts/ev
 6. Tested SQLRepository with repository conformance, restart persistence, concurrent registration/submission, idempotency, rollback, curriculum-snapshot isolation and authorization integration tests.
 
 Production startup rejects MemoryRepository. Do not merely set persistent=True to bypass that guard. Authentication passing tests with memory does not prove safe SQL authorization/storage; rerun all tests against the real adapter and verify failure/restart scenarios.
+
+## Lesson readings and video handoff
+
+The database teammate will supply the assigned readings (including W3Schools links) and video resources. Keep them separate from assessment questions. The nine guided lessons work without external media.
+
+A lesson snapshot must preserve these existing API fields through every save/read/publish cycle:
+
+- `content`: the introduction or original lesson summary, rendered as plain text.
+- `outcomes`: the topic's learning outcomes. Questions map to these exact values.
+- `sources`: ordered `{title, url}` reading links. Use the assigned resource title and its full HTTPS URL. The student page opens the reading in a new tab; it does not fetch or rehost external articles.
+- `video_url`: optional HTTPS video URL. YouTube watch, short, and embed links use the privacy-enhanced player; other video providers open through an external link.
+- `minutes`: integer estimate from 1 to 240.
+- `blocks`: optional ordered headings, explanations, code examples, expected output, tips, lists and nested practice records using the [API block contract](API.md#curriculum-retrieval). Preserve the nested structure, array order and numeric practice indexes when editing metadata. These records belong to the lesson snapshot, not a second question bank or an attempt table.
+
+The instructor editor accepts reading links and a video without source-code changes. Published resources belong to the student's curriculum version, just like the questions; replacing a live URL's external content is outside the app's version control. Test resource preservation, valid/invalid URLs, publishing, and old-enrollment isolation in the SQL adapter. Do not put database credentials or answer keys in student-facing resource fields.
+
+When authoring in `backend/app/data/curriculum.json`, use one `h` block per section, keep explanatory blocks short, and label code either `Runnable Java · Filename.java` or `Java snippet · context`. Put a separate `output` block immediately after a runnable example. Practice feedback should explain the mistake each distractor represents; hints should give a next step without simply naming the answer. Existing practice can also be edited as JSON in the instructor topic editor. Preserve outcomes and IDs unless intentionally revising the matched assessments. For persistent storage, publish changes as a new snapshot, never reseed an existing enrolled version in place.

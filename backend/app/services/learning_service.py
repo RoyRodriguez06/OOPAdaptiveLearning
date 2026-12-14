@@ -12,6 +12,11 @@ class APIError(Exception):
         self.status,self.code,self.message,self.details=status,code,message,details
 
 
+LESSON_BLOCK_KEYS = ('h','p','list','code','label','tip','output','practice')
+PRACTICE_KEYS = ('prompt','code','choices','correct','hint','solution')
+PRACTICE_CHOICE_KEYS = ('text','feedback')
+
+
 class LearningService:
     def __init__(self,repository:Repository,threshold=80):
         self.repo,self.threshold=repository,threshold
@@ -35,7 +40,15 @@ class LearningService:
         lesson=topic['lesson']
         public={k:lesson[k] for k in ('content','format','outcomes','video_url','sources','minutes') if k in lesson}
         if 'blocks' in lesson:
-            public['blocks']=[{k:b[k] for k in ('h','p','list','code','label','tip') if k in b} for b in lesson['blocks']]
+            public['blocks']=[]
+            for block in lesson['blocks']:
+                item={k:block[k] for k in LESSON_BLOCK_KEYS if k in block and k!='practice'}
+                if 'practice' in block:
+                    practice=block['practice']
+                    item['practice']={k:practice[k] for k in PRACTICE_KEYS if k in practice and k!='choices'}
+                    item['practice']['choices']=[{k:choice[k] for k in PRACTICE_CHOICE_KEYS}
+                                                 for choice in practice['choices']]
+                public['blocks'].append(item)
         return dict({k:topic[k] for k in ('topic_id','title','description','prerequisites')},lesson=public,
                     order=topic.get('order',topic_id))
 
@@ -89,7 +102,7 @@ class LearningService:
     def _recommendation(self,student_id,progress):
         student=self.student(student_id)
         if not student['diagnostic_completed']:
-            return dict(action='take_diagnostic',topic_id=None,reason='Complete the diagnostic first')
+            return dict(action='take_diagnostic',topic_id=None,reason='Complete the baseline assessment first')
         if student.get('learning_mode')=='traditional':
             candidates=[p for p in progress if p['unlocked'] and not p['completed']]
             if candidates:
@@ -152,7 +165,7 @@ class LearningService:
         student=self.student(student_id)
         if topic_id is not None:
             topic=self.topic(topic_id)
-            if not student['diagnostic_completed']:raise APIError(403,'diagnostic_required','Complete the diagnostic before topic quizzes')
+            if not student['diagnostic_completed']:raise APIError(403,'diagnostic_required','Complete the baseline assessment before topic quizzes')
             p=next(p for p in self._progress(student_id) if p['topic_id']==topic_id)
             if not p['unlocked']:
                 raise APIError(403,'prerequisites_not_met','Complete the required earlier topics first',

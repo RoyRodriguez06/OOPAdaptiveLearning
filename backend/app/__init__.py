@@ -88,7 +88,7 @@ def create_app(config=None,repository=None):
     @app.get('/<page>.html')
     def frontend_page(page='index'):
         if page not in PAGES:abort(404)
-        return send_from_directory(FRONTEND,f'{page}.html')
+        return send_from_directory(FRONTEND/'html',f'{page}.html')
 
     @app.get('/js/<path:script>')
     def frontend_script(script):

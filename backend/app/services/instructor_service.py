@@ -3,7 +3,8 @@ from copy import deepcopy
 from statistics import mean
 from datetime import datetime
 from urllib.parse import urlparse
-from app.services.learning_service import LearningService,APIError,validate_curriculum
+from app.services.learning_service import (LearningService, APIError, validate_curriculum,
+                                           LESSON_BLOCK_KEYS, PRACTICE_KEYS, PRACTICE_CHOICE_KEYS)
 
 
 def average(values):return round(mean(values),2) if values else None
@@ -22,6 +23,24 @@ class InstructorService:
             raise APIError(400,'invalid_content',f'{name} must contain 1–{maximum} characters')
         return value.strip()
 
+    def validate_practice(self, practice):
+        if (not isinstance(practice,dict) or set(practice)-set(PRACTICE_KEYS)
+                or set(PRACTICE_KEYS)-{'code'}-set(practice)):
+            raise APIError(400,'invalid_content','Practice needs a prompt, choices, correct index, hint and solution')
+        for key in ('prompt','hint','solution'):
+            self.text(practice[key],f'Practice {key}',3000)
+        if 'code' in practice:self.text(practice['code'],'Practice snippet',10000)
+        choices=practice['choices'];correct=practice['correct']
+        if not isinstance(choices,list) or not 2<=len(choices)<=5 or type(correct) is not int or not 0<=correct<len(choices):
+            raise APIError(400,'invalid_content','Practice needs 2–5 choices and a valid zero-based correct index')
+        labels=set()
+        for choice in choices:
+            if not isinstance(choice,dict) or set(choice)!=set(PRACTICE_CHOICE_KEYS):
+                raise APIError(400,'invalid_content','Each practice choice needs text and feedback')
+            labels.add(self.text(choice['text'],'Practice choice',1000))
+            self.text(choice['feedback'],'Practice feedback',2000)
+        if len(labels)!=len(choices):raise APIError(400,'invalid_content','Practice choices must be different')
+
     def save_topic(self,payload,topic_id=None):
         if not isinstance(payload,dict) or set(payload)-{'title','description','prerequisites','order','lesson'}:
             raise APIError(400,'invalid_content','Invalid topic fields')
@@ -37,13 +56,28 @@ class InstructorService:
         outcomes=[self.text(o,'Outcome',200) for o in outcomes]
         if len(set(outcomes))!=len(outcomes):raise APIError(400,'invalid_content','Learning outcomes must be unique')
         content=self.text(lesson.get('content'),'Lesson',20000)
+        minutes=lesson.get('minutes',8)
+        if type(minutes) is not int or not 1<=minutes<=240:
+            raise APIError(400,'invalid_content','Lesson duration must be 1–240 minutes')
+        video=lesson.get('video_url','')
+        if video:
+            video=self.text(video,'Video URL',1000)
+            try:video_parts=urlparse(video);valid=video_parts.scheme=='https' and bool(video_parts.hostname)
+            except ValueError:valid=False
+            if not valid:
+                raise APIError(400,'invalid_content','Video links must use HTTPS')
+        elif video!='':
+            raise APIError(400,'invalid_content','Video URL must be a string')
         blocks=lesson.get('blocks',[])
         if not isinstance(blocks,list) or len(blocks)>100:raise APIError(400,'invalid_content','Invalid lesson sections')
         for block in blocks:
-            if not isinstance(block,dict) or not block or set(block)-{'h','p','code','label','tip','list'}:
+            if not isinstance(block,dict) or not block or set(block)-set(LESSON_BLOCK_KEYS):
                 raise APIError(400,'invalid_content','Invalid lesson section')
+            if 'practice' in block and set(block)!={'practice'}:
+                raise APIError(400,'invalid_content','Practice must be in its own block')
             for k,v in block.items():
-                if k=='list':
+                if k=='practice':self.validate_practice(v)
+                elif k=='list':
                     if not isinstance(v,list) or len(v)>30:raise APIError(400,'invalid_content','Invalid bullet list')
                     for item in v:self.text(item,'Bullet',1000)
                 else:self.text(v,'Section',20000)
@@ -52,15 +86,18 @@ class InstructorService:
         for source in sources:
             if not isinstance(source,dict) or set(source)!={'title','url'}:raise APIError(400,'invalid_content','Invalid source')
             self.text(source['title'],'Source title',200)
-            url=urlparse(self.text(source['url'],'Source URL',1000))
-            if url.scheme!='https' or not url.hostname:raise APIError(400,'invalid_content','Sources must use HTTPS')
+            url_text=self.text(source['url'],'Source URL',1000)
+            try:url=urlparse(url_text);valid=url.scheme=='https' and bool(url.hostname)
+            except ValueError:valid=False
+            if not valid:raise APIError(400,'invalid_content','Sources must use HTTPS')
         with self.repo.transaction():
             draft=self.repo.get_draft()
             if topic_id is None:topic_id=max(draft['topics'],default=0)+1
             elif topic_id not in draft['topics']:raise APIError(404,'topic_not_found','Draft topic not found')
             if topic_id in pre or any(p not in draft['topics'] for p in pre):raise APIError(400,'invalid_content','Unknown or self-referencing prerequisite')
             draft['topics'][topic_id]=dict(title=title,description=description,prerequisites=pre,order=order,
-                 lesson=dict(content=content,format='plain_text',outcomes=outcomes,blocks=blocks,sources=sources,minutes=8))
+                 lesson=dict(content=content,format='plain_text',outcomes=outcomes,blocks=blocks,sources=sources,
+                             minutes=minutes,**({'video_url':video} if video else {})))
             draft['questions'].setdefault(topic_id,[])
             self.repo.save_draft(draft)
             return dict(topic_id=topic_id,message='Draft saved. Publish when the curriculum is ready')
@@ -149,4 +186,4 @@ class InstructorService:
                     mean_elapsed_minutes=average([s['elapsed_seconds']/60 for s in paired]),
                     mean_mastered=average([s['mastered_topics'] for s in group]),mean_skipped=average([s['skipped_topics'] for s in group])))
         return dict(groups=groups,students=rows,versions=self.repo.list_versions(),
-            methodology='Descriptive preview data; groups are self-selected, not randomized. Compare within one curriculum version. First placement and first final form each pair. Non-finishers remain in completion denominators. Active time is a visibility/interaction estimate, not evidence of attention. Elapsed time includes breaks. No causal effectiveness claim is supported.')
+            methodology='Descriptive preview data; groups are self-selected, not randomized. Compare within one curriculum version. The first baseline and first final assessments form each pair. Non-finishers remain in completion denominators. Active time is a visibility/interaction estimate, not evidence of attention. Elapsed time includes breaks. No causal effectiveness claim is supported.')

@@ -275,3 +275,79 @@ def test_duplicate_submission_concurrency_records_once(app):
     def send(_):return LearningService(repo.for_version(1)).submit(sid,payload)['attempt']['attempt_id']
     with ThreadPoolExecutor(max_workers=4) as pool:ids=list(pool.map(send,range(6)))
     assert len(set(ids))==1 and len(repo.get_attempts_for_student(sid))==1
+
+
+def test_lesson_readings_video_and_duration_survive_publish(app):
+    """Resource-backed lessons cross the editor, snapshot and student API boundaries."""
+    student=app.test_client();sid=enroll(student)
+    original=student.get('/api/topics/1').json['topic']['lesson']
+    teacher=instructor(app)
+    topic=deepcopy(teacher.get('/api/admin/curriculum').json['topics'][0])
+    topic.pop('topic_id')
+    topic['lesson']['sources']=[{'title':'Assigned Java reading','url':'https://www.w3schools.com/java/java_classes.asp'}]
+    topic['lesson']['video_url']='https://www.youtube.com/watch?v=abcdefghijk'
+    topic['lesson']['minutes']=15
+    practice=next(b['practice'] for b in topic['lesson']['blocks'] if 'practice' in b)
+    practice['hint']='Trace the object on the left of each dot.'
+    assert post(teacher,'/admin/topics/1',topic).status_code==200
+    saved=teacher.get('/api/admin/curriculum').json['topics'][0]['lesson']
+    assert saved==topic['lesson']
+    assert post(teacher,'/admin/publish',{}).status_code==200
+    fresh=app.test_client();enroll(fresh,email='resource-reader@example.test')
+    lesson=fresh.get('/api/topics/1').json['topic']['lesson']
+    assert lesson==saved
+    # Existing enrollment is an immutable snapshot, including its resource links.
+    assert student.get('/api/topics/1').json['topic']['lesson']==original
+
+
+def test_guided_lessons_do_not_change_assessment_history(app):
+    student=app.test_client();sid=enroll(student)
+    teacher=instructor(app)
+    draft=teacher.get('/api/admin/curriculum').json
+    assert len(draft['topics'])==9
+    assert len(draft['questions'])==81
+    history=f'/api/students/{sid}/attempts'
+    for topic in draft['topics']:
+        lesson=student.get(f"/api/topics/{topic['topic_id']}").json['topic']['lesson']
+        assert lesson['blocks']==topic['lesson']['blocks']
+        blocks=lesson['blocks']
+        assert blocks[-2]=={'h':'Takeaway'}
+        assert any('output' in b for b in blocks)
+        assert sum('practice' in b for b in blocks)>=(2 if topic['topic_id']==1 else 1)
+        payload={k:v for k,v in topic.items() if k!='topic_id'}
+        assert post(teacher,f"/admin/topics/{topic['topic_id']}",payload).status_code==200
+    assert student.get(history).json['attempts']==[]
+    assert all('answer' not in q for q in start(student,sid,'diagnostic')['questions'])
+
+
+@pytest.mark.parametrize('update',[
+    {'correct':True},{'correct':3},{'hint':''},{'answer':'A'},
+    {'choices':[{'text':'Yes','feedback':'Because'}]},
+    {'choices':[{'text':'Yes','feedback':'Why'},{'text':' Yes ','feedback':'Different'}]},
+    {'choices':[{'text':'Yes','feedback':'Why','answer':'private'},{'text':'No','feedback':'Because'}]},
+])
+def test_invalid_practice_preserves_draft(app,update):
+    teacher=instructor(app)
+    before=teacher.get('/api/admin/curriculum').json
+    topic=deepcopy(before['topics'][0]);topic.pop('topic_id')
+    practice=next(b['practice'] for b in topic['lesson']['blocks'] if 'practice' in b)
+    practice.update(update)
+    response=post(teacher,'/admin/topics/1',topic)
+    assert response.status_code==400 and response.json['error']['code']=='invalid_content'
+    assert teacher.get('/api/admin/curriculum').json==before
+
+
+@pytest.mark.parametrize('updates',[
+    {'video_url':'javascript:alert(1)'},{'video_url':'http://example.test/video'},
+    {'video_url':'https://[broken'},{'video_url':42},{'video_url':None},
+    {'minutes':0},{'minutes':241},{'minutes':True},
+    {'sources':[{'title':'Bad source','url':'https://[broken'}]},
+])
+def test_invalid_lesson_media_is_rejected_without_changing_draft(app,updates):
+    teacher=instructor(app)
+    before=teacher.get('/api/admin/curriculum').json
+    topic=deepcopy(before['topics'][0]);topic.pop('topic_id')
+    topic['lesson'].update(updates)
+    response=post(teacher,'/admin/topics/1',topic)
+    assert response.status_code==400
+    assert teacher.get('/api/admin/curriculum').json==before

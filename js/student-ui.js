@@ -8,7 +8,7 @@ window.StudentUI = (() => {
   });
   const labels = { not_started: "Not started", in_progress: "In progress", mastered: "Mastered", locked: "Locked" };
   const statusBadge = (status) => `<span class="badge ${labels[status] ? status : "not_started"}">${labels[status] || "Unknown"}</span>`;
-  const progressBar = (percent) => `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${percent}%"></span></div>`;
+  const progressBar = (percent) => `<div class="progress" aria-label="Topics mastered" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${percent}%"></span></div>`;
   const lessonLink = (id) => `lesson.html?topic=${encodeURIComponent(id)}`;
   const quizLink = (id) => `quiz.html?topic=${encodeURIComponent(id)}`;
   const attemptLink = (id) => `results.html?attempt=${encodeURIComponent(id)}`;
@@ -32,11 +32,12 @@ window.StudentUI = (() => {
       const state = view.state(topic_id);
       const dot = `<i class="dot ${view.canRead(topic_id) ? state : "locked"}" aria-hidden="true"></i>`;
       return view.canRead(topic_id)
-        ? `<li><a href="${lessonLink(topic_id)}"${topic_id === options.topicId ? ' class="active"' : ""}>${dot}${esc(title)}</a></li>`
+        ? `<li><a href="${lessonLink(topic_id)}"${topic_id === options.topicId ? ' class="active" aria-current="page"' : ""}>${dot}${esc(title)}</a></li>`
         : `<li><span class="locked">${dot}${esc(title)} <span class="sr-only">(locked)</span></span></li>`;
     }).join("");
     const initials = student.name.trim().split(/\s+/).slice(0, 2).map(name => Array.from(name)[0]).join("").toUpperCase();
     $("#app").innerHTML = `
+      <a class="skip-link" href="#main">Skip to content</a>
       <header class="topbar">
         <button class="sidebar-toggle" aria-label="Toggle menu" aria-controls="course-sidebar" aria-expanded="false">☰</button>
         <a class="brand" href="dashboard.html">OOP Adaptive Learning</a>
@@ -54,25 +55,27 @@ window.StudentUI = (() => {
       </header>
       <div class="layout">
         <aside class="sidebar" id="course-sidebar" aria-label="Course subjects">
-          <div class="sidebar-label">Course Subjects</div>
+          <a class="sidebar-home" href="dashboard.html">My learning path →</a><div class="sidebar-label">JAVA FOUNDATIONS</div>
           <ul class="side-list">${subjects}</ul>
-          <div class="sidebar-label">Assessments</div>
+          <div class="sidebar-label">ASSESSMENTS & PROGRESS</div>
           <ul class="side-list">
-            <li><a href="diagnostic.html">Placement exam</a></li>
+            <li><a href="diagnostic.html">Baseline assessment</a></li>
             ${dashboard.final_unlocked ? '<li><a href="diagnostic.html?kind=post">Final assessment</a></li>' : ""}
             <li><a href="progress.html">Progress</a></li>
           </ul>
         </aside>
         <main class="main ${options.narrow ? "narrow" : ""}" id="main">
-          <p class="callout preview-notice">Project preview · Use test accounts only · Accounts and progress reset on server restart.</p>
           <div id="page-content"><p role="status">Loading…</p></div>
         </main>
       </div>
-      <footer class="footer">CSCI 456 Senior Project · NYIT · 2026</footer>`;
+      <footer class="footer">OOP Adaptive Learning · Java foundations</footer>`;
     $("#signout").addEventListener("click", () => StudentApi.logout().catch(error => alert(error.message)));
     for (const [button, panel] of [[$(".avatar-btn"), $("#profile-menu")], [$(".sidebar-toggle"), $("#course-sidebar")]]) {
-      const close = () => { panel.classList.remove("open"); button.setAttribute("aria-expanded", "false"); };
-      button.addEventListener("click", () => button.setAttribute("aria-expanded", panel.classList.toggle("open")));
+      const mobile=matchMedia('(max-width:860px)');
+      const sync=()=>{if(panel.id==='course-sidebar')panel.inert=mobile.matches&&!panel.classList.contains('open');};
+      const close = () => { panel.classList.remove("open"); button.setAttribute("aria-expanded", "false"); sync(); };
+      button.addEventListener("click", () => {button.setAttribute("aria-expanded", panel.classList.toggle("open"));sync();});
+      mobile.addEventListener('change',sync);sync();
       document.addEventListener("click", (event) => {
         if (!panel.contains(event.target) && !button.contains(event.target)) close();
       });
@@ -98,17 +101,17 @@ window.StudentUI = (() => {
       const main = $("#page-content") || $("#app");
       main.innerHTML = `<div class="main"><div class="callout warn" role="alert">${esc(error.message)}</div>
         <div class="btn-row"><button class="btn" type="button" id="retry-page">Retry</button>
-        <a class="btn secondary" href="index.html">Preview home</a></div></div>`;
+        <a class="btn secondary" href="index.html">Sign in</a></div></div>`;
       $("#retry-page").addEventListener("click", () => location.reload());
     }
   }
 
   function recommendation(dashboard, view) {
     const { action, topic_id, reason } = dashboard.recommendation;
-    const headings = { take_diagnostic: "Start with the placement exam", review: "Review before moving on",
+    const headings = { take_diagnostic: "Start with the baseline assessment", review: "Review before moving on",
       start_topic: "Up next", completed: "Course complete" };
     let links = '<a class="btn" href="progress.html">View progress →</a>';
-    if (action === "take_diagnostic") links = '<a class="btn" href="diagnostic.html">Start placement exam →</a>';
+    if (action === "take_diagnostic") links = '<a class="btn" href="diagnostic.html">Start baseline assessment →</a>';
     if (action === "review" || action === "start_topic") {
       links = `<a class="btn" href="${lessonLink(topic_id)}">${action === "review" ? "Review lesson" : "Start lesson"} →</a>
         <a class="btn secondary" href="${quizLink(topic_id)}">${action === "review" ? "Retry quiz" : "Go to quiz"}</a>`;
@@ -128,7 +131,8 @@ window.StudentUI = (() => {
       const url = new URL(lesson.video_url);
       if (url.protocol !== "https:") return null;
       const id = url.hostname === "youtu.be" ? url.pathname.slice(1) :
-        ["youtube.com", "www.youtube.com"].includes(url.hostname) && url.pathname === "/watch" ? url.searchParams.get("v") : null;
+        ["youtube.com", "www.youtube.com", "m.youtube.com", "www.youtube-nocookie.com"].includes(url.hostname)
+          ? (url.pathname==='/watch'?url.searchParams.get('v'):/^\/(embed|shorts)\//.test(url.pathname)?url.pathname.split('/')[2]:null) : null;
       return { url: url.href, youtube: /^[\w-]{11}$/.test(id || "") ? id : null };
     } catch { return null; }
   }
@@ -137,7 +141,7 @@ window.StudentUI = (() => {
     const missing = topic.prerequisites.filter(id => view.state(id) !== "mastered");
     return `<div class="page-head"><h1>${esc(topic.title)}</h1></div>
       <div class="callout warn"><strong>Locked.</strong>
-      ${!dashboard.student.diagnostic_completed ? '<a href="diagnostic.html">Complete the placement exam</a> before taking quizzes.' : ""}
+      ${!dashboard.student.diagnostic_completed ? '<a href="diagnostic.html">Complete the baseline assessment</a> before taking quizzes.' : ""}
       ${missing.length ? `Master ${missing.map(id => esc(view.title(id))).join(" and ")} first.` : ""}</div>
       <a class="btn secondary" href="dashboard.html">Back to dashboard</a>`;
   }
@@ -168,7 +172,7 @@ window.StudentUI = (() => {
   }
 
   function codeBlock(code, label) {
-    return `<div class="code"><div class="code-bar"><span>${esc(label || "code snippet")}</span></div><pre><code>${highlight(code)}</code></pre></div>`;
+    return `<div class="code"><div class="code-bar"><span>${esc(label || "Java example")}</span><button type="button" class="copy-code" aria-label="Copy code">Copy</button></div><pre><code>${highlight(code)}</code></pre></div>`;
   }
 
   function scoreRing(pct, passed) {
@@ -231,6 +235,16 @@ window.StudentUI = (() => {
   }
 
 
+
+  document.addEventListener("click", async (event) => {
+    const button=event.target.closest(".copy-code");
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.closest(".code").querySelector("code").textContent);
+      button.textContent="Copied";
+    } catch { button.textContent="Select code to copy"; }
+    setTimeout(() => { button.textContent="Copy"; }, 2200);
+  });
 
   return { $, esc, param, formatDate, statusBadge, progressBar, lessonLink, quizLink, attemptLink,
     page, message, recommendation, locked, codeBlock, scoreRing, prereqMap, video };

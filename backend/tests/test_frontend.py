@@ -3,7 +3,10 @@ from tests.legacy_fixture import create_app, MemoryRepository
 
 def test_team_frontend_assets_and_private_source_boundaries():
     client = create_app({'APP_ENV': 'preview'}).test_client()
-    for page in ('index', 'dashboard', 'diagnostic', 'lesson', 'quiz', 'results', 'progress'):
+    home = client.get('/')
+    assert home.status_code == 200
+    assert home.data == client.get('/index.html').data
+    for page in ('index', 'dashboard', 'diagnostic', 'lesson', 'quiz', 'results', 'progress', 'instructor'):
         response = client.get(f'/{page}.html')
         assert response.status_code == 200
         assert b'js/student-api.js' in response.data
@@ -13,7 +16,7 @@ def test_team_frontend_assets_and_private_source_boundaries():
         assert client.get(f'/js/pages/{script}.js').status_code == 200
     for path in ('/js/student-ui.js', '/js/student-api.js', '/js/assessment.js', '/css/styles.css'):
         assert client.get(path).status_code == 200
-    for path in ('/admin.html', '/js/data.js', '/js/api.js', '/js/pages/admin-questions.js',
+    for path in ('/admin.html', '/html/admin.html', '/html/index.html', '/js/data.js', '/js/api.js', '/js/pages/admin-questions.js',
                  '/backend/app/data/mock_data.py', '/.git/config', '/static/studio.js'):
         assert client.get(path).status_code == 404
     lesson = client.get('/api/topics/1').json['topic']['lesson']
