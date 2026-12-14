@@ -4,7 +4,7 @@ The Flask entry point selects SQLRepository when MYSQL_HOST is set. Use a fresh 
 
 The initial migration uses the team’s topics, lessons and lesson_blocks tables as source data, adds the examples to the guided lessons, and freezes that curriculum with the existing 81 questions. Published versions and the editable draft store full JSON documents. Attempts include their per-topic results and feedback. Progress, events, private assessment snapshots and submission receipts use separate rows. The logical records below describe the contents, not a separate table for each field.
 
-For a remote service, set MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE and MYSQL_SSL_CA (trusted CA file path). Use a stable SECRET_KEY and APP_ENV=production behind HTTPS. A separate hosted database is required for Render. Local Docker data does not automatically move to the public service.
+For a remote service, set MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE and MYSQL_SSL_CA (trusted CA file path). Use a stable SECRET_KEY and APP_ENV=production behind HTTPS. On Render set MYSQL_MIGRATE_ON_START=1 to initialize a fresh schema at startup. Use a dedicated database and upload its trusted CA as a secret file before setting MYSQL_SSL_CA. A separate hosted database is required for Render. Local Docker data does not automatically move to the public service.
 
 ## Atomicity and version scopes
 

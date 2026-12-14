@@ -68,6 +68,8 @@ def test_restart(database):
     import subprocess
     import sys
     subprocess.run([sys.executable, '-c', '''
+import os
+os.environ['MYSQL_MIGRATE_ON_START'] = '1'
 from run import app
 from tests.test_platform import post
 teacher = app.test_client()
