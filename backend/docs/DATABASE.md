@@ -1,32 +1,54 @@
-# Database integration contract
+# Database integration contract — expanded platform
 
-Implement the Python `Repository` protocol in `backend/app/repositories/base.py`. The team branches did not contain an implemented schema, migration, or adapter at integration time. `backend/app/repositories/sql_repository.py` deliberately raises `NotImplementedError`; no vendor or schema has been chosen. Configure construction in `backend/run.py` and pass the adapter to `create_app(repository=...)`. Routes and `LearningService` do not change. Set `persistent=True` only for shared durable storage. Keep credentials in environment configuration and never log them.
+Implement `Repository` in `app/repositories/base.py` using your team's SQL dialect/schema. MemoryRepository is temporary; SQLRepository is deliberately unimplemented. Construct the SQL adapter in `run.py`, passing it to `create_app(repository=...)`. Do not rewrite Flask routes or learning policies when connecting SQL.
 
-## Records and methods
+## Atomicity and version scopes
 
-| Method | Contract |
+- `transaction(student_id=None)` serializes updates for the same student. Nested calls join the same unit; only the outer transaction commits. Any exception rolls back progress, attempt, event, session-consumption and idempotency-receipt writes together. Registration/bootstrap and curriculum publication also need global uniqueness/serialization.
+- `current_version()` and `list_versions()` return published immutable version IDs. `for_version(v)` returns a lightweight repository view sharing accounts/student data/transactions but reading that curriculum snapshot. It must not change global state or depend on thread-local mutable topic pointers.
+- Getters return detached dicts/dataclasses; missing get_student/get_topic/get_account returns None. Reads must not accidentally mutate storage.
+- Each student has immutable learning_mode and curriculum_version. Publishing never changes an existing enrollment or private assessment session. Do not reuse IDs for different historical entities.
+
+## Logical tables / records
+
+| Record | Required contents |
 |---|---|
-| transaction(student_id=None) | Context manager; atomic commit on success, rollback on any exception; serialize concurrent updates for the same student. Must support nested calls (dashboard/progress inside assessment). Nested contexts join the same transaction, never commit independently. |
-| get_topics() | All topics sorted by topic_id, each a dict with topic_id, title, description, prerequisites (list of integer IDs), lesson (content/format dict with optional public blocks, outcomes, video_url; see API.md). |
-| get_topic(topic_id) | Same dict or None. |
-| get_questions(topic_id) | List of private question dicts: question_id, question, options label-to-text dict, answer valid label. |
-| get_diagnostic_questions() | Same question dicts plus topic_id; initial diagnostic uses every quiz question. Always nonempty and IDs unique. |
-| create_student(name) | Atomically create student with generated integer ID, name, ISO UTC created_at, diagnostic_completed=False; return its dict. |
-| get_student(student_id) | Student dict or None. |
-| mark_diagnostic_completed(student_id) | Set diagnostic_completed=True inside current transaction. |
-| get_progress(student_id) | Return a Progress dataclass for every current topic; synthesize not_started/null scores if no row exists. |
-| update_progress(student_id, progress) | Upsert one topic's Progress within current transaction. |
-| add_attempt(student_id, attempt) | Append an immutable attempt and topic results atomically. Generate a unique positive integer attempt_id and UTC created_at (ISO 8601); return the full record with student_id. Input includes kind (`quiz`, `diagnostic`, `final`), nullable topic_id, correct_count, question_count, score, and topic_results (topic_id, correct_count, question_count, score, state, passed). |
-| get_attempts_for_student(student_id) | All attempts ordered by created_at then attempt_id, oldest first. |
+| accounts | generated account_id PK, case-insensitive unique normalized email, password_hash, name, role student/instructor, optional unique student_id FK, random session_marker/incarnation identifier |
+| students | student_id PK, name, created_at UTC, diagnostic_completed, immutable learning_mode and curriculum_version FK |
+| curriculum_versions | version PK, publication timestamp; immutable published topics/questions/lesson snapshots |
+| topics | composite version/topic_id, title, description, unique order per version, lesson content/blocks/outcomes/reference links |
+| prerequisites | version/topic_id/prerequisite_id composite PK, topic FKs; graph validated before publication |
+| questions | version/question_id, topic FK, kind quiz/diagnostic/final, prompt, options A–D, private answer label, outcome mapping, optional code snippet |
+| curriculum_draft | editable topic/question snapshot independent of published versions |
+| progress | student/topic composite PK, state enum, nullable best_score/latest_score, completed/skipped booleans, nullable started_at/completed_at, active_seconds >=0 |
+| attempts | generated attempt_id, student FK, kind, topic_id nullable, counts, score, created_at UTC, mode/version snapshots |
+| attempt_topic_results | immutable per-attempt topic scores, state-at-submission and passed flag |
+| attempt_feedback | immutable topic IDs and review_outcomes, no submitted answer keys in public history |
+| events | event_id PK, student, kind, optional topic_id, UTC time, typed details (recommendation, attempt_id, credited_seconds, assessment_kind) |
+| assessment_sessions | opaque token PK, student/kind/topic, created_at, versioned private question snapshot, submitted flag; expire after two hours |
+| submission_receipts | unique student_id/request_id; payload fingerprint and original public result for idempotent retries |
 
-Return detached records so callers cannot accidentally mutate stored data. Service validates student existence before progress/attempt operations. Repository failures propagate to a generic 500; never leak connection strings or SQL details. Student creation must remain safe across workers; use database-generated IDs. Use connection pooling supported by the chosen database library, parameterized queries, migrations, and foreign keys.
+Passwords are already hashed by the auth service with Werkzeug; never store plaintext or hash twice. Session marker prevents a stale signed cookie attaching to a newly created account with a reused ID after memory reset; preserve it safely in SQL. Production needs stable secret configuration outside SQL/source control. Instructor setup must be atomic so two concurrent requests cannot create two first instructors.
 
-## Invariants to map to your schema
+`create_student` accepts name and optional learning_mode (default adaptive), assigns current published version and synthesizes progress for all enrolled topics. `get_progress` returns Progress instances, including not_started defaults. `add_attempt` generates identity and UTC timestamp. Histories order by created_at/attempt_id. `add_event` appends typed details; events support comparison and timing. Recommendation deduplication occurs within student transaction. `get_question_bank` is a private server-only getter used for curriculum validation.
 
-Use unique positive integer IDs; preserve starter topic IDs `1`–`3` and question IDs `101`–`302` from the server seed. Require valid topic/student references, one progress row per student/topic, unique prerequisite edges, valid option labels and private answer labels, valid states, scores in 0–100, and `0 <= correct_count <= question_count` with a positive question count. An attempt's assessment kind and nullable topic must agree. Index history lookup by student and creation order. Store state and `passed` independently so mastery retained from an earlier attempt is not confused with passing this attempt. Keep quiz/prerequisite and diagnostic/progress updates in one unit of work, including any transactional reads used to determine the next recommendation. Do not expose answer keys in public views. Agree on assessment versioning before using changing content with real students.
+`get_draft` returns `{topics:{int:dict},questions:{int:list[dict]}}`; `save_draft` replaces the draft atomically; `publish_draft` adds an immutable version and returns its ID. Validation belongs to InstructorService/shared curriculum validator; SQL still enforces keys, references and uniqueness.
 
-## SQL teammate handoff checklist
+Getters for accounts/session/receipt return None when missing; `create_account` must reject duplicate normalized email. `get_receipt` returns `{fingerprint,result}`. `get_assessment_session` returns the entire private assessment session record, not an API response.
 
-Provide the SQL dialect and server version, complete DDL/schema, primary/foreign keys and constraints, migration and seed scripts, the ORM/driver choice, a schema-to-record mapping, local database setup instructions, and secure environment variable names for connection details. Include curriculum/questions/options/private answer seeds with the existing IDs and the complete prerequisite graph. Explain transaction isolation, student locking, nested transaction behavior, pooling, backup/restore, and test database provisioning. Share credentials securely outside source control.
+## Constraints, indexes, operations
 
-Deliver the adapter in `backend/app/repositories/sql_repository.py`, any driver requirement in `backend/requirements.txt`, your migration and seed files (with a documented location and private seed setup), configuration names in `backend/.env.example`, and SQL integration tests in `backend/tests/`. Test restart persistence, per-student isolation, migration, concurrent submissions from separate connections, and rollback after a failure between progress and attempt writes. The existing API/MemoryRepository tests provide the baseline behavior. Integrate repository construction in `backend/run.py`; do not add SQL to routes or service methods. Authentication and authorization need a separate team agreement before production use.
+Enforce valid state/mode/role/kind enums, score 0–100, positive question_count, correct_count between 0 and total, nonnegative active time, unique normalized emails, unique course orders, and unique receipt keys. Index student histories/events by student/time/id; account email; sessions by student/expiry. Use database-generated IDs, parameterized queries, connection pooling and versioned migrations. Never expose private questions through a public database view.
+
+Provide a retention policy and safe cleanup job for expired sessions/receipts/events; choose a retry retention window before deleting submission receipts. Plan backups, restore tests, UTC handling, transaction isolation and multi-worker behavior. Limits in this preview are process-local; production scaling needs shared rate limiting and appropriate reverse-proxy configuration.
+
+## What the SQL teammate supplies
+
+1. SQL dialect/version, complete DDL/ERD, migrations and seed scripts.
+2. Record-to-schema mapping for every protocol method, including JSON vs normalized options/blocks/results.
+3. Driver/ORM choice, required dependencies, local/test database setup, environment-variable names. Credentials shared securely outside Git/chat.
+4. Private validated curriculum seeds with consistent topic/question IDs, outcomes, assessment kinds, prerequisite graph and versions. Public starter keys are demonstration material, not a secret examination bank.
+5. Transaction/nesting/locking design, uniqueness race handling, pooling, backup/restore and migration instructions.
+6. Tested SQLRepository with repository conformance, restart persistence, concurrent registration/submission, idempotency, rollback, curriculum-snapshot isolation and authorization integration tests.
+
+Production startup rejects MemoryRepository. Do not merely set persistent=True to bypass that guard. Authentication passing tests with memory does not prove safe SQL authorization/storage; rerun all tests against the real adapter and verify failure/restart scenarios.

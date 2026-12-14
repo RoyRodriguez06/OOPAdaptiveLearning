@@ -1,34 +1,16 @@
-StudentUI.page({ active: "dashboard" }, async ({ main, dashboard, view, history }) => {
-  const { esc, lessonLink, attemptLink, formatDate, statusBadge, progressBar, recommendation, video } = StudentUI;
-  const attempts = await history();
-  const recent = new Map();
-  for (const attempt of attempts.slice().reverse()) {
-    if (attempt.kind === "final") continue;
-    for (const result of attempt.topic_results) {
-      if (!recent.has(result.topic_id)) recent.set(result.topic_id, attempt);
-    }
-  }
-  const recentRows = [...recent].slice(0, 4).map(([id, attempt]) => {
-    const state = view.state(id);
-    const best = view.progress.get(id)?.best_score;
-    const href = view.canRead(id) ? lessonLink(id) : attemptLink(attempt.attempt_id);
-    return `<a class="list-row" href="${href}">
-      <i class="dot ${state}"></i><div class="grow">${esc(view.title(id))}
-      <div class="meta">Best score ${best ?? "—"}% · ${esc(formatDate(attempt.created_at))}</div></div>
-      ${statusBadge(state)}<span class="arrow">→</span></a>`;
-  }).join("");
-  const videos = view.topics.filter(topic => video(topic.lesson)).slice(0, 3).map(topic =>
-    `<a class="video-tile" href="${lessonLink(topic.topic_id)}"><div class="video-card"><div class="play">▶</div></div>
-      <div class="cap">${esc(topic.title)}</div></a>`).join("");
-  const percent = view.topics.length ? Math.round(100 * view.mastered / view.topics.length) : 0;
-  main.innerHTML = `
-    <div class="page-head"><h1>Object Oriented Course Subjects</h1><p>Welcome, ${esc(dashboard.student.name)}.</p></div>
-    <section class="card" aria-label="Your progress"><div class="card-head"><h2>Progress</h2>
-      <a class="btn sm" href="progress.html">View progress →</a></div>
-      ${progressBar(percent)}<p class="hint">${view.mastered} of ${view.topics.length} topics mastered</p></section>
-    ${recommendation(dashboard, view)}
-    <div class="grid cols-2">
-      <section><h2>Recently Worked On</h2>${recentRows || '<p class="empty">No assessment activity yet.</p>'}</section>
-      <section><h2>Helpful Videos</h2>${videos ? `<div class="grid cols-2">${videos}</div>` : '<p class="empty">No videos are attached yet.</p>'}</section>
-    </div>`;
+StudentUI.page({active:'dashboard'}, async ({main,dashboard,view,history}) => {
+  const {esc,lessonLink,statusBadge,progressBar,recommendation,attemptLink,formatDate}=StudentUI;
+  const attempts=await history(),traditional=dashboard.student.learning_mode==='traditional';
+  const completed=dashboard.progress.filter(p=>p.completed).length;
+  const percent=Math.round(100*view.mastered/view.topics.length);
+  const path=view.topics.map((topic,index)=>{
+    const p=view.progress.get(topic.topic_id),eligible=view.canQuiz(topic.topic_id);
+    const recommended=dashboard.recommendation.topic_id===topic.topic_id;
+    const detail=p.skipped?'Satisfied in placement · lesson optional':p.completed?(p.state==='mastered'?'Mastered through practice':'Step completed · retry available'):!eligible?'Available after your required earlier steps':'Ready for your next step';
+    return `<article class="path-card ${recommended?'recommended':''}"><div class="path-index">${String(index+1).padStart(2,'0')}</div><div class="grow"><div class="btn-row">${statusBadge(p.state)}${p.skipped?'<span class="badge">Placement credit</span>':''}${recommended?'<span class="badge accent">Your next step</span>':''}</div><h3>${esc(topic.title)}</h3><p>${esc(topic.description)}</p><small>${esc(detail)} · ${topic.lesson.minutes||8} min lesson</small></div>${eligible?`<a class="btn ${recommended?'':'secondary'}" href="${lessonLink(topic.topic_id)}">${p.completed?'Revisit':'Learn'} →</a>`:'<span class="badge locked">Locked</span>'}</article>`;
+  }).join('');
+  main.innerHTML=`<div class="page-head dashboard-heading"><div><span class="eyebrow">YOUR LEARNING PATH</span><h1>Keep building, ${esc(dashboard.student.name)}.</h1><p>${traditional?'Every lesson, in a fixed sequence. Your results measure growth without changing the order.':'A path shaped by what you know. Placement credit lets you focus on the skills you still need.'}</p></div><span class="mode-badge">${traditional?'Traditional':'Adaptive'} · course v${dashboard.student.curriculum_version}</span></div>
+  <div class="grid cols-3 progress-stats"><div class="stat"><div class="label">Topics mastered</div><div class="value">${view.mastered} / ${view.topics.length}</div>${progressBar(percent)}</div><div class="stat"><div class="label">Required steps completed</div><div class="value">${completed} / ${view.topics.length}</div></div><div class="stat"><div class="label">Practice attempts</div><div class="value">${attempts.filter(a=>a.kind==='quiz').length}</div><div class="sub">${dashboard.mastery_threshold}% to demonstrate mastery</div></div></div>
+  ${recommendation(dashboard,view)}<div class="section-header"><h2>${traditional?'Your fixed course sequence':'Your personalized course'}</h2><a href="progress.html">All progress →</a></div><div class="learning-path">${path}</div>
+  <section class="card"><h2>Recent activity</h2>${attempts.length?attempts.slice(-3).reverse().map(a=>`<a class="list-row" href="${attemptLink(a.attempt_id)}"><div class="grow">${esc(a.kind==='quiz'?view.title(a.topic_id):a.kind==='final'?'Final assessment':'Placement assessment')}<div class="meta">${esc(formatDate(a.created_at))}</div></div><strong>${a.score}%</strong><span>→</span></a>`).join(''):'<p class="empty">Start placement to find your first lesson.</p>'}</section>`;
 });

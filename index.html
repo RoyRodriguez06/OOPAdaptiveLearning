@@ -1,34 +1,5 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Project Preview · OOP Adaptive Learning</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%232e7d55%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-size=%2716%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27700%27%3E%7B%7D%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css">
-</head>
-<body>
-  <div class="auth-page">
-    <div class="auth-center">
-      <form class="auth-card" id="login-form">
-        <h1>OOP Adaptive Learning</h1>
-        <p class="welcome">Choose a name to start learning Java OOP.</p>
-        <p class="demo-hint"><strong>Project preview.</strong> Use test names only. Profiles are not accounts, and records are temporary and reset on server restart.</p>
-        <p id="profile-status" class="hint" role="status"></p>
-        <a class="btn secondary block" id="resume" href="dashboard.html" hidden>Resume this profile</a>
-        <div class="field">
-          <label for="name">Display name</label>
-          <input id="name" name="name" type="text" placeholder="Enter a test name" maxlength="100" required>
-        </div>
-        <p class="error-text" id="error" role="alert"></p>
-        <button class="btn block" type="submit">Create preview profile</button>
-      </form>
-    </div>
-    <footer class="footer">CSCI 456 Senior Project · NYIT · 2026</footer>
-  </div>
-
-  <script src="js/student-api.js"></script>
-  <script src="js/student-ui.js"></script>
-  <script src="js/pages/login.js"></script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Learn Java, your way · OOP Adaptive Learning</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="css/styles.css"></head><body>
+<header class="topbar"><a class="brand" href="index.html">{ } OOP Adaptive Learning</a><span class="context">Foundations that build on each other.</span><a href="index.html?instructor=1">Instructor access</a></header>
+<main class="welcome-layout"><section class="welcome-copy"><span class="eyebrow">SMALL LESSONS. CLEAR NEXT STEPS.</span><h1>Make sense of code.<br><span>Build your foundation.</span></h1><p>Learn Java’s object-oriented ideas through short lessons, worked examples, and code-reading challenges.</p><div class="welcome-features"><div><strong>01 · Find your level</strong><p>Start with a placement assessment.</p></div><div><strong>02 · Learn by doing</strong><p>Read code. Predict behavior. Check your understanding.</p></div><div><strong>03 · See your growth</strong><p>Track mastery and finish with a separate assessment.</p></div></div><p class="callout preview-notice"><strong>Project preview.</strong> Use test accounts only. Accounts, content edits, and progress reset when the server restarts. SQL integration is pending.</p></section>
+<section class="auth-card"><p class="eyebrow" id="auth-eyebrow">YOUR LEARNING SPACE</p><h2 id="auth-title">Welcome back</h2><p id="auth-description">Sign in to continue your learning path.</p><div class="auth-tabs" role="group" aria-label="Account action"><button type="button" class="btn secondary" id="show-login">Sign in</button><button type="button" class="btn secondary" id="show-register">Create account</button></div><p id="profile-status" role="status" class="hint"></p><a id="resume" class="btn block" hidden>Continue →</a>
+<form id="login-form"><div class="field" id="name-field" hidden><label for="name">Display name</label><input id="name" name="name" type="text" maxlength="100" autocomplete="name"></div><div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required maxlength="254"></div><div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"><p class="hint">New accounts require at least 10 characters. Use a test password.</p></div><div id="mode-field" class="field" hidden><label for="learning-mode">Your learning path</label><select id="learning-mode"><option value="adaptive">Adaptive · start where you need support</option><option value="traditional">Traditional · follow every topic in order</option></select><p class="hint">Both modes use the same content. This choice stays fixed for the account.</p></div><div id="setup-field" class="field" hidden><label for="setup-code">Instructor setup code</label><input id="setup-code" type="password" autocomplete="off"><p class="hint">First instructor only. The server operator configures INSTRUCTOR_SETUP_CODE.</p></div><p id="error" class="error-text" role="alert"></p><button class="btn block" type="submit">Sign in →</button></form><button id="show-setup" type="button" class="text-button" hidden>First-time instructor setup</button><p class="hint">Student registration never grants instructor access. No email delivery or password reset is configured in this preview.</p></section></main><footer class="footer">NYIT · Senior Project · Competency-based OOP learning</footer><script src="js/student-api.js"></script><script src="js/student-ui.js"></script><script src="js/pages/login.js"></script></body></html>

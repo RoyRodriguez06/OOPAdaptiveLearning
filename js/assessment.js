@@ -4,7 +4,7 @@ window.Assessment = (() => {
     return `<fieldset class="question">
       <legend class="sr-only">Question ${index + 1}</legend>
       <div class="qnum">Question ${index + 1}</div>
-      <div class="prompt">${esc(item.question)}</div>
+      <div class="prompt">${esc(item.question)}</div>${item.code ? StudentUI.codeBlock(item.code, "Trace the code") : ""}
       <div class="options">${Object.entries(item.options).map(([key, label]) =>
         `<label class="option"><input type="radio" name="${item.question_id}" value="${esc(key)}">
         <span>${esc(label)}</span></label>`).join("")}</div>

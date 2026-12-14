@@ -5,10 +5,12 @@ StudentUI.page({ narrow: true, context: examLabel }, async ({ main, dashboard, v
   const { $, esc, attemptLink, formatDate } = StudentUI;
   if (finalExam && !dashboard.final_unlocked) {
     main.innerHTML = `<div class="page-head"><h1>${examLabel}</h1></div>
-      ${StudentUI.message("Master every topic before taking the final assessment.")}`;
+      ${StudentUI.message("Complete your learning path before taking the final assessment.")}`;
     return;
   }
-  const { questions } = await StudentApi.request("/diagnostic");
+  const assessment = await StudentApi.begin(dashboard.student, finalExam ? "final" : "diagnostic");
+  const { questions } = assessment;
+  const requestId = crypto.randomUUID();
   if (!questions.length) { main.innerHTML = StudentUI.message("No assessment questions are available yet."); return; }
   const kind = finalExam ? "final" : "diagnostic";
   const previous = (await history()).slice().reverse().find(attempt => attempt.kind === kind);
@@ -55,6 +57,11 @@ StudentUI.page({ narrow: true, context: examLabel }, async ({ main, dashboard, v
     submit.hidden = !next.hidden;
   }
   function move(delta) {
+    if (delta > 0) {
+      const unanswered = [...panes[current].querySelectorAll('fieldset')].some(field => !field.querySelector('input:checked'));
+      if (unanswered) { form.querySelector('[role=alert]').textContent = 'Answer each question on this step before continuing.'; return; }
+    }
+    form.querySelector('[role=alert]').textContent = '';
     current += delta;
     updateStep();
     main.scrollIntoView();
@@ -68,5 +75,5 @@ StudentUI.page({ narrow: true, context: examLabel }, async ({ main, dashboard, v
     }
   });
   updateStep();
-  Assessment.wire(form, questions, answers => StudentApi.submit(dashboard.student, kind, answers));
+  Assessment.wire(form, questions, answers => StudentApi.submit(dashboard.student, kind, answers, assessment.session_id, requestId));
 });

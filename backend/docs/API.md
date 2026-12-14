@@ -1,97 +1,97 @@
-# Frontend API contract
+# Integrated API contract
 
-Base URL: same-origin `/api` (`http://127.0.0.1:5050/api` using the README command). API responses are JSON. Send `Content-Type: application/json` for POST. IDs are positive integers; answer object keys are decimal question IDs as strings. No authentication is implemented: student IDs identify records, not authenticated sessions. Use test names only. Records reset on server restart in memory mode. CORS is not authentication.
+Base `/api`, same origin as the team frontend. JSON bodies and responses except the instructor CSV endpoint. All timestamps are ISO 8601 UTC. Public questions never contain answer keys. Browser scores, mastery, eligibility, learning modes on submission, and completion flags are never trusted.
 
-## Endpoints
+## Sessions and roles
 
-| Method | Path (relative to /api) | Success response | Status |
-|---|---|---|---|
-| GET | /health | `{"status":"ok","service":"adaptive-oop-learning"}` | 200 |
-| GET | /topics | `{"topics":[Topic,...]}` | 200 |
-| GET | /topics/{topic_id} | `{"topic":Topic}` | 200 |
-| GET | /topics/{topic_id}/quiz | `{"topic_id":1,"topic_title":"Classes and Objects","questions":[Question,...]}` | 200 |
-| GET | /diagnostic | `{"questions":[DiagnosticQuestion,...]}` | 200 |
-| POST | /students | `{"student":Student}` | 201 |
-| GET | /students/{student_id}/dashboard | Dashboard | 200 |
-| POST | /students/{student_id}/diagnostic | AssessmentResult | 200 |
-| POST | /students/{student_id}/final | AssessmentResult | 200 |
-| POST | /students/{student_id}/topics/{topic_id}/quiz | AssessmentResult | 200 |
-| GET | /students/{student_id}/progress | ProgressResponse | 200 |
-| GET | /students/{student_id}/attempts | `{"attempts":[Attempt,...]}` | 200 |
+1. `GET /auth/session` returns `{user:null|User, csrf_token, preview}` and creates the CSRF session cookie if needed.
+2. Every POST sends `Content-Type: application/json`, the session cookie, and `X-CSRF-Token` from the session response. Sign-in/registration rotate the CSRF token; use the returned new token.
+3. `POST /auth/register`: `{name,email,password,learning_mode:"adaptive"|"traditional"}` → 201 `{user,csrf_token}`. Password length 10–128; name 1–100. Email unique case-insensitively. Mode is immutable.
+4. `POST /auth/login`: `{email,password}` → 200 `{user,csrf_token}`.
+5. `POST /auth/logout`: `{}` → 200 and session cleared.
+6. `POST /auth/instructor-setup`: `{name,email,password,setup_code}` → 201. Requires the configured private INSTRUCTOR_SETUP_CODE and no existing instructor. Student registration cannot grant roles.
 
-The root `/` serves the team student frontend, not the old Flask preview site. Existing `/api` endpoints and numeric starter topic/question IDs are unchanged. Topic GET includes the lesson; quiz GET returns public questions even for locked quizzes, but only eligible students can submit. The final assessment reuses the public question set from `GET /diagnostic`.
+User: `{account_id,name,email,role:"student"|"instructor",student_id:integer|null}`. No password/hash/session marker is returned. Student routes require the owner's session. Instructors can inspect student learning data; management routes require instructor. CSRF is required for login and registration too. No password recovery, email delivery, or verification flow exists in this preview. Temporary accounts are still real server-checked sessions, not browser-profile ID authentication.
 
-## Data shapes
+## Curriculum retrieval
 
-```json
-{
-  "topic_id": 1,
-  "title": "Classes and Objects",
-  "description": "Learn the basic relationship between classes and objects.",
-  "prerequisites": [],
-  "lesson": {"content": "Lesson text", "format": "plain_text"}
-}
-```
-
-`lesson.blocks` (optional) is an ordered list of objects with one of `h`, `p`, `list`, `code` (plus optional `label`), or `tip`. `list` and `lesson.outcomes` are arrays of strings. `lesson.video_url` is an optional HTTPS URL. Display authored text as text, not as HTML. Fall back to `lesson.content` when blocks are absent.
-
-Question: `{"question_id":101,"question":"What is a class?","options":{"A":"A blueprint for creating objects","B":"A loop","C":"A database","D":"An error message"}}`.
-DiagnosticQuestion adds `"topic_id":1`. Render option text as text, not HTML. No endpoint returns answer keys or per-question correctness.
-
-Student: `{"student_id":1,"name":"Selina","created_at":"2026-10-03T22:00:00+00:00","diagnostic_completed":false}`.
-Dates are ISO 8601 UTC. Student POST accepts exactly `{"name":"Selina"}`; trimmed name length is 1–100 characters. There is no uniqueness restriction on names.
-
-Progress item: `{"topic_id":1,"state":"in_progress","best_score":50.0,"latest_score":50.0,"unlocked":true}`. State is `not_started`, `in_progress`, or `mastered`. Unattempted scores are null. `unlocked` means all prerequisites are mastered; a completed diagnostic is also required to submit quizzes.
-
-Recommendation: `{"action":"review","topic_id":1,"reason":"Review and retry"}`. Actions:
-
-- `take_diagnostic`: topic_id null; diagnostic has not been completed.
-- `review`: retry the given eligible topic with prior unsuccessful performance.
-- `start_topic`: begin the given eligible topic.
-- `completed`: topic_id null; every topic is mastered.
-
-ProgressResponse: `{"mastery_threshold":80,"progress":[ProgressItem,...],"recommendation":Recommendation}`.
-Dashboard adds `"student":Student` and `"final_unlocked":false` to ProgressResponse. `final_unlocked` is true only after a completed diagnostic and mastery of every current topic.
-
-Attempt: `{"attempt_id":1,"student_id":1,"kind":"quiz","topic_id":1,"correct_count":2,"question_count":2,"score":100.0,"topic_results":[{"topic_id":1,"state":"mastered","passed":true,"correct_count":2,"question_count":2,"score":100.0}],"created_at":"2026-10-03T22:00:00+00:00"}`.
-`diagnostic` and `final` attempts have `topic_id:null` and one result per assessed topic. `state` is the mastery snapshot at submission. `passed` is whether that topic’s **current attempt** met the threshold; it can be false even when mastery was earned earlier. History is sorted oldest first, and records never contain submitted selections or answer keys. For refreshable results, find `attempt_id` in the current student's history, not in local scoring data.
-
-AssessmentResult: `{"attempt":Attempt,"mastery_threshold":80,"progress":[ProgressItem,...],"recommendation":Recommendation}`.
-
-## Submission examples and rules
-
-Quiz request for topic 1:
-```json
-{"answers":{"101":"C","102":"B"}}
-```
-Diagnostic request:
-```json
-{"answers":{"101":"C","102":"B","201":"D","202":"B","301":"B","302":"D"}}
-```
-These examples follow the supplied starter curriculum. The frontend obtains IDs and available labels from GET responses. It sends selected labels and never an official score or mastery value. The backend requires exactly all question IDs for that assessment and one valid, case-sensitive option label per question. Missing, extra, wrong-type, or invalid options yield 400 with no writes. Extra root fields are rejected. Questions cannot be partially submitted.
-
-Scoring uses correct/total × 100; response percentages round to two decimal places. Mastery compares the unrounded fraction against 80%. Current two-question quizzes can yield only 0%, 50%, or 100%; add questions for finer measurement. Overall diagnostic score is weighted by question count. Topic diagnostic performance is evaluated independently. Diagnostic can establish mastery without prior prerequisites; dependent quizzes still require every prerequisite to be mastered. Unsuccessful diagnostic topics become in_progress. Diagnostic retakes are allowed and append history.
-
-Mastery is retained after later lower scores; latest_score updates and best_score never decreases. The recommendation chooses eligible in_progress topics first, then other eligible unmastered topics, breaking ties by ascending topic ID. This supports new topics with arbitrary acyclic prerequisite lists.
-
-The final assessment is an additional team UI flow. It accepts the same payload as the diagnostic, is gated on `final_unlocked`, and appends a scored attempt without changing progress, mastery, or the recommendation.
-
-## Error contract
-
-```json
-{"error":{"code":"prerequisites_not_met","message":"Master prerequisite topics first","details":{"missing_topic_ids":[1]}}}
-```
-
-| HTTP | Codes / conditions |
+| GET endpoint | Response |
 |---|---|
-| 400 | invalid_request, invalid_name, invalid_answers, invalid_option; bad_request for malformed JSON |
-| 403 | diagnostic_required, prerequisites_not_met, final_locked |
-| 404 | student_not_found, topic_not_found; not_found for unknown routes |
-| 405 | method_not_allowed |
-| 413 | request_entity_too_large (64 KiB request limit) |
-| 415 | unsupported_media_type (POST without JSON Content-Type) |
-| 500 | internal_error; private error details are not returned |
+| /health | `{status:"ok",service:"adaptive-oop-learning"}`; process health |
+| /topics | `{curriculum_version,topics:[Topic]}` |
+| /topics/{id} | `{topic:Topic}` |
+| /topics/{id}/quiz | `{topic_id,topic_title,questions:[Question]}` |
+| /diagnostic | `{curriculum_version,questions:[Question]}` |
+| /final | `{curriculum_version,questions:[Question]}`; distinct post-assessment items |
 
-`details` is optional. invalid_answers details include missing and unknown ID arrays. Student/topic checks precede scoring and prerequisite checks precede answer validation. OPTIONS preflight is supported. Only origins listed in FRONTEND_ORIGINS receive CORS permission; credentials/cookies are currently disabled.
+A signed-in student sees their immutable enrolled curriculum; unauthenticated visitors and instructors see the current published version. Reading public curriculum does not permit submitting a locked assessment.
 
-POST retries are not idempotent: a successful repeat creates another attempt. Disable double submission in the UI; agree on idempotency keys before adding automatic retries. No pagination, enrollment, deletion, or assessment versioning is implemented yet.
+Topic: `{topic_id,title,description,order,prerequisites:[id],lesson:{content,format:"plain_text",outcomes:[string],minutes,blocks:[Block],sources:[{title,url}]}}`. Blocks use `h`, `p`, `code`, `label`, `tip`, or `list` (string array). Optional video_url remains supported when supplied. All strings are rendered as text; only HTTPS reference URLs are accepted by the instructor API.
+
+Question: `{question_id,question,options:{A:text,B:text,C:text,D:text},outcome,code?:string,topic_id?:integer}`. No keys or per-question correctness flags.
+
+## Student records
+
+`GET /students/{id}/dashboard` returns `{student,mastery_threshold:80,progress:[Progress],recommendation,final_unlocked}`. Student includes `{student_id,name,created_at,diagnostic_completed,learning_mode,curriculum_version}`.
+
+`GET /students/{id}/progress` returns the threshold, progress and recommendation subset. `GET /students/{id}/attempts` returns `{attempts:[Attempt]}` ordered oldest first.
+
+Progress: `{topic_id,state:"not_started"|"in_progress"|"mastered",best_score:null|number,latest_score:null|number,completed:boolean,skipped:boolean,unlocked:boolean,started_at:null|timestamp,completed_at:null|timestamp,active_seconds:integer}`.
+
+- Mastery is retained after later low scores. Exactly 80% passes using the unrounded fraction; displayed percentages round to two decimals.
+- Adaptive: diagnostic results update competency state and can give placement credit. Topic quizzes enforce prerequisite mastery. Low scores recommend review/retry.
+- Traditional: diagnostic is a baseline only. Completing any valid topic quiz satisfies that fixed step, even when below 80%; state still reflects actual mastery. No lesson is skipped by placement. Later topics unlock in course order after earlier steps are completed.
+- Final: available after placement and all required adaptive mastery or traditional completed steps. Final attempts do not update topic mastery/scores.
+
+Recommendation: `{action:"take_diagnostic"|"start_topic"|"review"|"completed",topic_id:integer|null,reason:string}`. Dashboard records a recommendation event only when the recommendation changes. GET can therefore append a non-scoring audit event; scores and progress change only through POST submissions/activity.
+
+## Assessment lifecycle
+
+`POST /students/{id}/assessments` with `{kind:"diagnostic"|"quiz"|"final",topic_id?:integer}`. Only quiz uses topic_id. Returns 201 `{session_id,questions:[Question],expires_in_seconds:7200}` after eligibility checks. Session stores the private versioned question set server-side.
+
+Then POST to the matching endpoint:
+
+- `/students/{id}/diagnostic`
+- `/students/{id}/topics/{topic_id}/quiz`
+- `/students/{id}/final`
+
+```json
+{"answers":{"101":"B","102":"D"},"session_id":"server-issued-token","request_id":"unique-client-submission-id"}
+```
+
+These IDs/options are illustrative; use actual question responses. Submit exactly all question IDs in the session with valid case-sensitive option labels. No extra root fields. Request ID must be 8–100 characters; use a UUID. Preserve it when retrying a failed network request. Same student + request ID + identical payload returns the original result atomically. Reusing it with changed payload returns 409. A submitted assessment session cannot be resubmitted with a new request ID. Expired sessions require a new assessment. Session/student/kind/topic must match.
+
+Success response: `{attempt,mastery_threshold,progress,recommendation}`.
+
+Attempt: `{attempt_id,student_id,kind,topic_id:null|integer,correct_count,question_count,score,created_at,curriculum_version,learning_mode,topic_results:[{topic_id,state,passed,correct_count,question_count,score}],feedback:[{topic_id,review_outcomes:[string]}]}`. Feedback guides review by learning outcome without exposing private keys. It is not a per-question answer reveal. Topic state is a snapshot at submission, separate from passed on this particular attempt.
+
+`POST /students/{id}/topics/{topic_id}/activity` with `{}`: records visible-page study activity and returns `{active_seconds}`. Consecutive same-topic event gaps of 5–35 seconds are credited; larger gaps receive no credit. Calls are authenticated/rate-limited. This is an estimate, not verified attention or a grading input.
+
+The old name-only `POST /students` is retained only for isolated legacy tests. Live clients must register through `/auth/register`.
+
+## Instructor endpoints
+
+All require instructor sessions. Answers are intentionally available to authorized content authors, never public/student routes.
+
+| Endpoint | Contract |
+|---|---|
+| GET /admin/curriculum | `{version,topics:[Topic],questions:[PrivateQuestion]}` from editable draft; questions include topic_id, assessment and private answer |
+| POST /admin/topics | Create draft topic; returns 201 `{topic_id,message}` |
+| POST /admin/topics/{id} | Update draft; returns `{topic_id,message}` |
+| POST /admin/questions | Create draft item; returns 201 `{question_id,message}` |
+| POST /admin/questions/{id} | Update draft item |
+| POST /admin/publish | `{}` → `{version,message}`; validates and publishes immutable version |
+| GET /admin/comparison | `{groups,students,versions,methodology}` |
+| GET /admin/comparison.csv | Pseudonymous student rows; names, email and credentials omitted; IDs are not guaranteed anonymous |
+
+Topic save body: `{title,description,order,prerequisites:[integer],lesson:{content,format,outcomes:[string],blocks:[Block],sources:[{title,url}]}}`. Outcome and lesson text required. Question body: `{topic_id,assessment:"quiz"|"diagnostic"|"final",question,options:{A,B,C,D},answer:"A"|"B"|"C"|"D",outcome,code?:string}`. Outcome must exactly match one draft topic outcome; four distinct options required. Publishing requires unique order, acyclic valid prerequisites preceding dependents, unique question IDs, and at least 5 quiz, 2 diagnostic and 2 final items per topic with valid mappings. Invalid drafts do not alter published versions.
+
+Comparison student rows include mode/version, baseline_score, final_score, gain, quiz_attempts, topic_count, completed_topics, mastered_topics, skipped_topics, review_recommendations, active_seconds, elapsed_seconds, finished, and progress. Groups contain enrolled, finished, completion_rate, paired, mean_gain, mean_baseline, mean_final, mean_quiz_attempts, mean_active_minutes, mean_elapsed_minutes, mean_mastered and mean_skipped. Empty metrics are null. See `docs/EVALUATION.md` for denominators and limitations.
+
+## Errors and limits
+
+`{"error":{"code":"...","message":"...","details":{}}}`; details optional.
+
+400 invalid input or missing assessment session; 401 sign-in required/invalid credentials; 403 CSRF, ownership, instructor, setup or prerequisite failure; 404 unknown route/entity; 405 method; 409 duplicate account/setup, expired/already-submitted session or request conflict; 413 over 128 KiB; 415 missing JSON media type; 429 rate limited; 500 generic internal error without private details.
+
+Default per-process limits: 20 authentication POST requests per minute/IP; 120 other API POSTs per minute/IP. Retry-After: 60 on 429. These preview limits require a shared store and proxy-aware policy before scaling. Cookies are HttpOnly, SameSite=Lax, Secure on Render/production. Student, auth and instructor responses are no-store. Only allowlisted assets are served; private seeds and archived browser graders are not web assets.

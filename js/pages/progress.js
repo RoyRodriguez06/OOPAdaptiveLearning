@@ -13,7 +13,7 @@ StudentUI.page({ active: "progress" }, async ({ main, dashboard, view, history }
     const state = view.state(id);
     const name = view.canRead(id) ? `<a href="${lessonLink(id)}">${esc(topic.title)}</a>` : esc(topic.title);
     const count = quizAttempts.filter(attempt => attempt.topic_id === id).length;
-    return `<tr><td>${name}</td><td>${statusBadge(state)}${item?.unlocked === false ? ' <span class="badge locked">Quiz locked</span>' : ""}</td>
+    return `<tr><td>${name}</td><td>${statusBadge(state)}${item?.skipped ? ' <span class="badge">Placement credit</span>' : item?.completed ? ' <span class="badge">Step complete</span>' : ""}${item?.unlocked === false ? ' <span class="badge locked">Quiz locked</span>' : ""}</td>
       <td class="num">${item?.best_score == null ? "—" : `${item.best_score}%`}</td>
       <td class="num">${item?.latest_score == null ? "—" : `${item.latest_score}%`}</td><td class="num">${count}</td></tr>`;
   }).join("");
@@ -33,6 +33,7 @@ StudentUI.page({ active: "progress" }, async ({ main, dashboard, view, history }
       <p class="hint">Arrows point from prerequisites to the topics that build on them.</p>
       ${prereqMap(view, dashboard.recommendation.topic_id)}
     </section>
+    <p class="callout">${dashboard.student.learning_mode === 'traditional' ? 'Traditional mode follows every lesson in order. Completing a quiz advances the sequence; mastery still requires 80%.' : 'Adaptive mode uses placement credit and prerequisite mastery to decide what is required next.'} Completion and mastery are measured separately.</p>
     <section class="card"><h2>Topics</h2>
       ${rows ? `<div class="table-wrap"><table><thead><tr><th>Topic</th><th>Status</th><th>Best</th><th>Latest</th><th>Quiz attempts</th></tr></thead>
       <tbody>${rows}</tbody></table></div>` : '<p class="empty">No topics are available yet.</p>'}

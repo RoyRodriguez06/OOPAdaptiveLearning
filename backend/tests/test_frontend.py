@@ -1,5 +1,4 @@
-from app import create_app
-from app.repositories.memory_repository import MemoryRepository
+from tests.legacy_fixture import create_app, MemoryRepository
 
 
 def test_team_frontend_assets_and_private_source_boundaries():
