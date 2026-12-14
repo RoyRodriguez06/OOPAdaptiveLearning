@@ -2,8 +2,6 @@
 
 An integrated Java OOP learning website for NYIT Senior Project II. The team frontend and Flask backend implement traditional and adaptive paths, competency assessments, instructor content management, and descriptive comparison reporting.
 
-**Preview storage is temporary.** Accounts, passwords (stored as hashes), edits, and learning records disappear on restart. Use test accounts, not real student information. SQLRepository remains an explicit integration seam for the database teammate. Production refuses memory storage.
-
 ## Run locally in PyCharm or Terminal
 
 Use Python 3.11+ (verified with the project's Python 3.13 environment). From the project root:
