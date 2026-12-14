@@ -1,4 +1,4 @@
-/* Progress Tracking Page. */
+// Progress Tracking Page.
 (async function () {
   const { esc } = UI;
   const { user, course, main } = await UI.mountShell({ role: "student", active: "progress" });
@@ -89,6 +89,6 @@
     <div class="btn-row">
       ${user.diagnostic ? '<a class="btn secondary" href="results.html?kind=diagnostic">Placement exam results</a>' : ""}
       ${user.post ? '<a class="btn secondary" href="results.html?kind=post">Final assessment results</a>'
-        : user.diagnostic ? '<a class="btn ghost" href="diagnostic.html?kind=post">Take final assessment</a>' : ""}
+        : Adaptive.readyForPost(course, user) ? '<a class="btn ghost" href="diagnostic.html?kind=post">Take final assessment</a>' : ""}
     </div>`;
 })();

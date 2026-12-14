@@ -1,4 +1,4 @@
-/* Manage Learning Outcomes Page. */
+// Manage Learning Outcomes Page.
 (async function () {
   const { $, esc } = UI;
   const { main } = await UI.mountShell({ role: "admin", active: "outcomes", context: "Instructor" });

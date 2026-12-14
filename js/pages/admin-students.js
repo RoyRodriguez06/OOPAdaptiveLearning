@@ -1,4 +1,4 @@
-/* View Student Progress Page, with CSV export for the evaluation. */
+// View Student Progress Page, with CSV export for the evaluation.
 (async function () {
   const { $, esc } = UI;
   const { course, main } = await UI.mountShell({ role: "admin", active: "students", context: "Instructor" });

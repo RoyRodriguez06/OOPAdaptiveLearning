@@ -1,4 +1,4 @@
-/* Manage Question Bank Page. */
+// Manage Question Bank Page.
 (async function () {
   const { $, $$, esc } = UI;
   const { main } = await UI.mountShell({ role: "admin", active: "questions", context: "Instructor" });

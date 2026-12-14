@@ -1,4 +1,4 @@
-/* Topic Lesson Page: short learning module shown before the quiz. */
+// Topic Lesson Page: short learning module shown before the quiz.
 (async function () {
   const { esc } = UI;
   const topicId = UI.param("topic");
@@ -43,7 +43,21 @@
     return "";
   }).join("") || `<p>${esc(topic.summary)}</p><p class="hint">No lesson content has been written for this topic yet.</p>`;
 
-  const video = topic.videoUrl
+  // Finds the video ID in a YouTube link, e.g. "dQw4w9WgXcQ".
+  // Works for youtube.com/watch?v=ID and youtu.be/ID links. Other links give null.
+  function getYoutubeId(url) {
+    if (!url) return null;
+    if (url.includes("youtu.be/")) return url.split("youtu.be/")[1].slice(0, 11);
+    if (url.includes("youtube.com") && url.includes("v=")) return url.split("v=")[1].slice(0, 11);
+    return null;
+  }
+  const youtubeId = getYoutubeId(topic.videoUrl);
+
+  // YouTube videos play on the page; other links open in a new tab.
+  const video = youtubeId
+    ? `<iframe class="video-embed" src="https://www.youtube.com/embed/${youtubeId}" title="${esc(topic.title)} video" allowfullscreen></iframe>
+       <p class="video-link"><a href="${esc(topic.videoUrl)}" target="_blank" rel="noopener">Video not loading? Open it on YouTube →</a></p>`
+    : topic.videoUrl
     ? `<a class="video-tile" href="${esc(topic.videoUrl)}" target="_blank" rel="noopener"><div class="video-card"><div><div class="play">▶</div>Watch: ${esc(topic.title)}</div></div></a>`
     : `<div class="video-card" style="aspect-ratio:auto;padding:22px"><div>Video coming soon<br><span class="hint">Instructors can attach one in Manage Topics.</span></div></div>`;
 

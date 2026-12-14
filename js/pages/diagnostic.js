@@ -1,15 +1,25 @@
-/* Placement exam (diagnostic) and final assessment (?kind=post).
-   Same question set both times, so scores can be compared (plan §5.2). */
+// Placement test and final test (?kind=post).
+// Both use the same questions so we can compare the before and after scores.
 (async function () {
   const { $, $$, esc } = UI;
   const kind = UI.param("kind") === "post" ? "post" : "diagnostic";
   const label = kind === "post" ? "Final Assessment" : "Placement Exam";
 
-  const { user, main } = await UI.mountShell({ role: "student", sidebar: false, narrow: true, context: label });
+  const { user, course, main } = await UI.mountShell({ role: "student", sidebar: false, narrow: true, context: label });
 
   if (kind === "post" && !user.diagnostic) { location.href = "diagnostic.html"; return; }
 
   const previous = user[kind];
+
+  // The final assessment opens only after the whole course is finished.
+  if (kind === "post" && !previous && !Adaptive.readyForPost(course, user)) {
+    main.innerHTML = `
+      <div class="page-head"><h1>${label}</h1></div>
+      <div class="callout warn"><strong>Not unlocked yet.</strong> Finish every topic first, then come back.</div>
+      <a class="btn secondary" href="dashboard.html">← Back to dashboard</a>`;
+    return;
+  }
+
   if (previous) {
     main.innerHTML = `
       <div class="page-head"><h1>${label}</h1></div>

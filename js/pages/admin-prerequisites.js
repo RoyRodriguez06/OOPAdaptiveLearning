@@ -1,4 +1,4 @@
-/* Manage Prerequisites Page. */
+// Manage Prerequisites Page.
 (async function () {
   const { $, esc } = UI;
   const { main } = await UI.mountShell({ role: "admin", active: "prerequisites", context: "Instructor" });
